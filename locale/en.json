@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Selection toolbar",
+    "description": "Float a small AI toolbar next to the text you select in any macOS app: 翻译 (paragraph, thinking off), 查词 (sentence, thinking off) and 解释 (paragraph, low thinking, with web_search). Each skill's model, thinking level, search access and prompt template are editable in Settings → General → Selection toolbar → Manage skills. Every click opens a new session with a one-sentence system prompt and no skills or extra tools, shown in the Hotkey Popout window. Nothing is sent off this Mac."
+  }
+}

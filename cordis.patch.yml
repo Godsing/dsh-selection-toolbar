@@ -1,0 +1,28 @@
+# @local/dsh-selection-toolbar: a floating AI toolbar next to any text selection.
+#
+# The capability preset is registered at runtime by the Host row (see index.js).
+# The Host row owns the macOS selection helper, the three text capabilities
+# (translate / lookup / explain) and the HTTP surface the Settings row reads;
+# the preset row gives those capability sessions a deliberately minimal agent:
+# one sentence of system prompt, no tools, no skills.
+- insert:
+    - id: selection-toolbar
+      name: '@local/dsh-selection-toolbar'
+      config:
+        enabled: true
+        minChars: 1
+        clipboardFallback: false
+        showDelayMs: 90
+        more: false
+        hideOnScroll: true
+        debug: false
+        # Capability sessions always use this route, whatever the app default is.
+        provider: deepseek-account
+        model: deepseek-flash
+        # Sessions started from the toolbar use this Agent preset.
+        agentPreset: selection-tool
+        # Show the result in the Hotkey Popout window (when that plugin is on).
+        popout: true
+        # Skills (label, icon, model, thinking level, search, prompt template)
+        # live in ~/.dsh/selection-toolbar.json and are edited from
+        # Settings -> General -> 划词工具栏 -> 管理技能.
