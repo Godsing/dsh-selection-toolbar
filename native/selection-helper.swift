@@ -522,6 +522,7 @@ final class ItemView: NSView {
     private let iconView = NSImageView()
     private let label = NSTextField(labelWithString: "")
     private var hovered = false
+    private var pressed = false
     private var tracking: NSTrackingArea?
 
     static let itemHeight: CGFloat = 30
@@ -588,22 +589,60 @@ final class ItemView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) { setHovered(true) }
-    override func mouseExited(with event: NSEvent) { setHovered(false) }
+    override func mouseExited(with event: NSEvent) {
+        setHovered(false)
+        setPressed(false)
+    }
 
     private func setHovered(_ value: Bool) {
         guard hovered != value else { return }
         hovered = value
-        layer?.backgroundColor = value
-            ? NSColor.labelColor.withAlphaComponent(0.09).cgColor
-            : NSColor.clear.cgColor
+        applyBackground()
+    }
+
+    /// The pressed state is what makes a click feel like a click: the item
+    /// darkens on mouse-down and only reports its action on mouse-up, so the
+    /// panel no longer opens while the button is still held.
+    private func setPressed(_ value: Bool) {
+        guard pressed != value else { return }
+        pressed = value
+        applyBackground()
+    }
+
+    private func applyBackground() {
+        let alpha: CGFloat = pressed ? 0.20 : (hovered ? 0.09 : 0)
+        layer?.backgroundColor = alpha == 0
+            ? NSColor.clear.cgColor
+            : NSColor.labelColor.withAlphaComponent(alpha).cgColor
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        // The panel is non-activating: consume the click and report it instead
-        // of letting AppKit try to make a window key that must not become key.
-        onActivate?(action)
+        // The panel is non-activating: consume the press so AppKit does not try
+        // to make a window key that must not become key. The action is reported
+        // on mouse-up instead, after a short pressed state.
+        setPressed(true)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let inside = bounds.contains(convert(event.locationInWindow, from: nil))
+        setPressed(inside)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard pressed else { return }
+        let inside = bounds.contains(convert(event.locationInWindow, from: nil))
+        guard inside else {
+            setPressed(false)
+            return
+        }
+        // Hold the highlight briefly so the press reads before the panel hides.
+        let chosen = action
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            self?.setPressed(false)
+            self?.onActivate?(chosen)
+        }
     }
 }
 
