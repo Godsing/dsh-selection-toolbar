@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-label="划词工具栏的设置行：总开关、复制按钮开关，以及每个技能的独立开关">
+  <defs>
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="14" flood-color="#000" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif; }
+      .title { font-size: 14px; font-weight: 600; fill: #1D1E20; }
+      .body { font-size: 12.5px; fill: #1D1E20; }
+      .muted { font-size: 11.5px; fill: #8A9099; }
+      .meta { font-size: 11px; fill: #8A9099; }
+      .btn { font-size: 11.5px; fill: #3A3F47; }
+      .chip { font-size: 11px; fill: #2F6EE0; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="640" fill="#FFFFFF"/>
+
+  <!-- settings card -->
+  <g filter="url(#cardShadow)">
+    <rect x="56" y="30" width="888" height="576" rx="14" fill="#FFFFFF" stroke="#E6E8EC"/>
+  </g>
+
+  <!-- summary row -->
+  <text x="88" y="78" class="sans title">划词工具栏</text>
+  <text x="88" y="102" class="sans muted">在任意应用里选中文字，再选一个技能；结果会开在悬浮窗里。</text>
+
+  <circle cx="93" cy="126" r="3.5" fill="#2FA36B"/>
+  <text x="104" y="130" class="sans" fill="#2FA36B" style="font-size:12px">运行中</text>
+
+  <text x="88" y="154" class="sans muted">上次划词 · TextEdit「DeepSeek Harness 的悬浮窗让随时提问…」· 62 字</text>
+
+  <!-- right-side controls -->
+  <rect x="672" y="62" width="86" height="30" rx="8" fill="#FFFFFF" stroke="#E1E3E8"/>
+  <text x="715" y="81" text-anchor="middle" class="sans btn">管理技能</text>
+  <rect x="766" y="62" width="68" height="30" rx="8" fill="#FFFFFF" stroke="#E1E3E8"/>
+  <text x="800" y="81" text-anchor="middle" class="sans btn">试一试</text>
+  <!-- master switch (on) -->
+  <rect x="848" y="66" width="38" height="22" rx="11" fill="#3B6FE0"/>
+  <circle cx="875" cy="77" r="8" fill="#FFFFFF"/>
+
+  <line x1="88" y1="178" x2="912" y2="178" stroke="#EEF0F3"/>
+
+  <!-- expanded panel -->
+  <rect x="88" y="196" width="824" height="384" rx="12" fill="#FAFAFB" stroke="#EDEFF2"/>
+
+  <!-- master toggle -->
+  <text x="112" y="234" class="sans body">当选中文本时显示工具栏</text>
+  <rect x="846" y="218" width="38" height="22" rx="11" fill="#3B6FE0"/>
+  <circle cx="873" cy="229" r="8" fill="#FFFFFF"/>
+
+  <!-- copy toggle -->
+  <text x="112" y="272" class="sans body">复制按钮</text>
+  <text x="112" y="292" class="sans muted">在工具栏最右侧显示「复制」按钮。</text>
+  <rect x="846" y="260" width="38" height="22" rx="11" fill="#3B6FE0"/>
+  <circle cx="873" cy="271" r="8" fill="#FFFFFF"/>
+
+  <line x1="112" y1="314" x2="888" y2="314" stroke="#EDEFF2"/>
+
+  <!-- skills section header -->
+  <text x="112" y="344" class="sans title">技能管理</text>
+  <rect x="196" y="330" width="86" height="20" rx="10" fill="#EDF3FE"/>
+  <text x="239" y="344" text-anchor="middle" class="sans chip">各自独立开关</text>
+  <text x="112" y="366" class="sans muted">这 3 个技能会显示在工具栏上。编辑可以改模型、思考强度、搜索开关和提示词模板。</text>
+
+  <!-- skill rows -->
+  <g>
+    <!-- row 1: translate -->
+    <rect x="846" y="388" width="38" height="22" rx="11" fill="#3B6FE0"/>
+    <circle cx="873" cy="399" r="8" fill="#FFFFFF"/>
+    <text x="112" y="400" class="sans body">翻译</text>
+    <text x="112" y="419" class="sans meta">deepseek-flash · 思考 off · 搜索 关</text>
+    <rect x="776" y="388" width="60" height="26" rx="7" fill="#FFFFFF" stroke="#E1E3E8"/>
+    <text x="806" y="405" text-anchor="middle" class="sans btn" style="font-size:11px">编辑技能</text>
+
+    <!-- row 2: lookup -->
+    <rect x="846" y="446" width="38" height="22" rx="11" fill="#3B6FE0"/>
+    <circle cx="873" cy="457" r="8" fill="#FFFFFF"/>
+    <text x="112" y="458" class="sans body">查词</text>
+    <text x="112" y="477" class="sans meta">deepseek-flash · 思考 off · 搜索 关</text>
+    <rect x="776" y="446" width="60" height="26" rx="7" fill="#FFFFFF" stroke="#E1E3E8"/>
+    <text x="806" y="463" text-anchor="middle" class="sans btn" style="font-size:11px">编辑技能</text>
+
+    <!-- row 3: explain -->
+    <rect x="846" y="504" width="38" height="22" rx="11" fill="#3B6FE0"/>
+    <circle cx="873" cy="515" r="8" fill="#FFFFFF"/>
+    <text x="112" y="516" class="sans body">解释</text>
+    <text x="112" y="535" class="sans meta">deepseek-flash · 思考 low · 搜索 开</text>
+    <rect x="776" y="504" width="60" height="26" rx="7" fill="#FFFFFF" stroke="#E1E3E8"/>
+    <text x="806" y="521" text-anchor="middle" class="sans btn" style="font-size:11px">编辑技能</text>
+  </g>
+</svg>

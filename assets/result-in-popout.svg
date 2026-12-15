@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-label="在工具栏点「翻译」后，结果开在悬浮窗里">
+  <defs>
+    <filter id="pillShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#000" flood-opacity="0.16"/>
+    </filter>
+    <filter id="panelShadow2" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="20" flood-color="#000" flood-opacity="0.18"/>
+    </filter>
+    <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C3C8D0"/>
+    </marker>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="560" fill="#FFFFFF"/>
+
+  <!-- step 1: the toolbar with 翻译 chosen -->
+  <g filter="url(#pillShadow)">
+    <rect x="60" y="64" width="309" height="42" rx="12" fill="#F1F2F5" stroke="#DFE2E7"/>
+  </g>
+  <!-- highlighted item -->
+  <rect x="68" y="69" width="66" height="32" rx="7" fill="#DCE7FB"/>
+  <!-- translate -->
+  <g transform="translate(78,79)" stroke="#1D1E20" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 2h7.5M5.7 2v2.2M8 2c0 3.2-2.6 5.8-5.8 6.4M4.2 4.4c.9 2 2.6 3.6 4.8 4.4"/>
+    <path d="M8.4 13.4 11 6.6l2.6 6.8M9.4 11.2h3.2"/>
+  </g>
+  <text x="99" y="90" class="sans" font-size="13" font-weight="500" fill="#1D1E20">翻译</text>
+
+  <!-- lookup -->
+  <g transform="translate(150,79)" stroke="#1D1E20" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="1" y="1.5" width="10" height="11.5" rx="1.6"/>
+    <path d="M8 4.5v6M6.4 4.5h1.6M6.4 7.6h1.6M6.4 10.5h1.6M3.4 4.5h1.4v6H3.4"/>
+  </g>
+  <text x="171" y="90" class="sans" font-size="13" font-weight="500" fill="#1D1E20">查词</text>
+
+  <!-- explain -->
+  <g transform="translate(222,79)" stroke="#1D1E20" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5.6" cy="5.6" r="4.1"/>
+    <path d="M8.7 8.7 12 12"/>
+  </g>
+  <text x="243" y="90" class="sans" font-size="13" font-weight="500" fill="#1D1E20">解释</text>
+
+  <!-- divider + copy -->
+  <line x1="286" y1="77" x2="286" y2="93" stroke="#C9CDD4"/>
+  <g transform="translate(295,79)" stroke="#1D1E20" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="1.5" y="1.5" width="8" height="9.5" rx="1.6"/>
+    <path d="M4.5 1.5V0.6h6v9.5h-1"/>
+  </g>
+  <text x="316" y="90" class="sans" font-size="13" font-weight="500" fill="#1D1E20">复制</text>
+
+  <text x="60" y="132" class="sans" font-size="11.5" fill="#9AA0A8">① 在任意应用选中文字，点「翻译」</text>
+
+  <!-- arrow from the toolbar to the panel -->
+  <path d="M336 112 C 380 138, 372 158, 352 180" stroke="#C3C8D0" stroke-width="1.6"
+        fill="none" stroke-dasharray="5 5" marker-end="url(#arrowHead)"/>
+
+  <!-- step 2: the result in the floating panel -->
+  <g filter="url(#panelShadow2)">
+    <rect x="330" y="176" width="612" height="348" rx="16" fill="#FFFFFF" stroke="#E6E8EC"/>
+  </g>
+  <text x="362" y="212" class="sans" font-size="14" font-weight="600" fill="#1D1E20">翻译</text>
+  <g transform="translate(892,196)" stroke="#8A9099" stroke-width="1.5" fill="none"
+     stroke-linejoin="round" stroke-linecap="round">
+    <path d="M6.2 1.6h5.6a1.4 1.4 0 0 1 0 2.8h-.7v4.6l3.1 2c.5.3.8.8.8 1.4v1.4H2.4v-1.4c0-.6.3-1.1.8-1.4l3.1-2V4.4h-.7a1.4 1.4 0 0 1 0-2.8z"/>
+    <path d="M9 14.4v5"/>
+  </g>
+  <line x1="330" y1="230" x2="942" y2="230" stroke="#EEF0F3"/>
+
+  <!-- the reply -->
+  <circle cx="364" cy="264" r="9" fill="#1D1E20"/>
+  <path d="M360 264h8M364 260v8" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+
+  <text x="384" y="268" class="sans" font-size="12.5" fill="#1D1E20">DeepSeek Harness’s floating panel makes asking questions</text>
+  <text x="384" y="288" class="sans" font-size="12.5" fill="#1D1E20">at any time feel natural: while writing code, reading docs,</text>
+  <text x="384" y="308" class="sans" font-size="12.5" fill="#1D1E20">or browsing the web, one hotkey summons the conversation</text>
+  <text x="384" y="328" class="sans" font-size="12.5" fill="#1D1E20">without leaving the app you are in. The panel floats on top</text>
+  <text x="384" y="348" class="sans" font-size="12.5" fill="#1D1E20">and hides as soon as it loses focus, so it neither interrupts</text>
+  <text x="384" y="368" class="sans" font-size="12.5" fill="#1D1E20">your work nor leaves clutter on your desktop.</text>
+
+  <!-- composer -->
+  <rect x="358" y="410" width="556" height="86" rx="14" fill="#FAFBFC" stroke="#E6E8EC"/>
+  <text x="378" y="438" class="sans" font-size="12.5" fill="#A8ADB5">发消息或创建任务，/ 调用指令，@ 文件或对话</text>
+  <circle cx="384" cy="472" r="11" fill="#F0F2F5"/>
+  <path d="M379 472h10M384 467v10" stroke="#8A9099" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="880" cy="472" r="13" fill="#B9CDF6"/>
+  <path d="M880 478v-11M875.5 471.5 880 467l4.5 4.5" stroke="#FFFFFF" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <text x="330" y="546" class="sans" font-size="11.5" fill="#9AA0A8">② 结果开成一个新会话，直接出现在悬浮窗里</text>
+</svg>

@@ -4,9 +4,10 @@
 //   1. watch the session for "the user just selected text" (a mouse drag, a
 //      double click, or shift-arrow / ⌘A) in *any* application, and read the
 //      selection through the Accessibility API;
-//   2. float a small toolbar next to the selection: 翻译 / 解释 / AI 搜索 /
-//      问问 DeepSeek / 总结 / ⋯. The buttons are placeholders today; a click
-//      reports its id back to the Host and dismisses the toolbar.
+//   2. float a small toolbar next to the selection with the enabled skills
+//      (翻译 / 查词 / 解释) and, on the far right, a 复制 button that copies
+//      the selected text to the pasteboard. Clicking a skill reports its id to
+//      the Host and dismisses the toolbar; clicking 复制 copies locally.
 //
 // The toolbar is a non-activating NSPanel, so clicking it does not move focus
 // away from the app whose text is selected.
@@ -20,10 +21,12 @@
 //            {"type":"shown","preview":false,"anchor":{...}}
 //            {"type":"hidden","reason":"…"}
 //            {"type":"action","id":"translate","label":"翻译","text":"…","preview":false}
+//            {"type":"copied","text":"…","length":12}
 //            {"type":"error","message":"…"}
 //            {"type":"log","message":"…"}
 //   stdin:   {"cmd":"configure","enabled":true,"minChars":1,"clipboardFallback":false,
-//             "actions":[{"id":"translate","label":"翻译","symbol":"translate"}],"more":true}
+//             "actions":[{"id":"translate","label":"翻译","symbol":"translate"}],
+//             "more":false,"copy":true}
 //            {"cmd":"preview","x":640,"y":480}   (screen point, top-left origin)
 //            {"cmd":"hide"} {"cmd":"retry"} {"cmd":"quit"}
 
@@ -61,7 +64,8 @@ struct Config {
     var minChars = 1
     var clipboardFallback = false
     var showDelayMs = 90
-    var more = true
+    var more = false
+    var copy = true
     var hideOnScroll = true
     var debug = false
     var actions: [ToolbarAction] = []
@@ -71,15 +75,14 @@ struct Config {
         minChars: 1,
         clipboardFallback: false,
         showDelayMs: 90,
-        more: true,
+        more: false,
+        copy: true,
         hideOnScroll: true,
         debug: false,
         actions: [
             ToolbarAction(id: "translate", label: "翻译", symbol: "translate"),
-            ToolbarAction(id: "explain", label: "解释", symbol: "viewfinder"),
-            ToolbarAction(id: "search", label: "AI 搜索", symbol: "magnifyingglass"),
-            ToolbarAction(id: "ask", label: "问问 DeepSeek", symbol: "quote.opening"),
-            ToolbarAction(id: "summary", label: "总结", symbol: "text.alignleft"),
+            ToolbarAction(id: "lookup", label: "查词", symbol: "character.book.closed"),
+            ToolbarAction(id: "explain", label: "解释", symbol: "text.magnifyingglass"),
         ])
 }
 
@@ -609,7 +612,9 @@ final class ToolbarController: NSObject, NSWindowDelegate {
     private let panel: ToolbarPanel
     private let effect: NSVisualEffectView
     private var items: [ItemView] = []
-    private var separatorView: NSView?
+    private var separators: [NSView] = []
+    /// Item indexes that have a vertical divider immediately before them.
+    private var separatorBeforeItem: Set<Int> = []
     private(set) var isVisible = false
     var currentText = ""
     var currentRawText = ""
@@ -667,43 +672,55 @@ final class ToolbarController: NSObject, NSWindowDelegate {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    /// Rebuild the item strip for the current configuration.
-    func configure(actions: [ToolbarAction], more: Bool) {
+    /// Rebuild the item strip for the current configuration. The copy button is
+    /// a built-in utility appended on the far right after a divider; `more` is
+    /// the legacy trailing ⋯ item, placed before copy when both are on.
+    func configure(actions: [ToolbarAction], more: Bool, copy: Bool) {
         for view in items { view.removeFromSuperview() }
         items = []
-        separatorView?.removeFromSuperview()
-        separatorView = nil
+        for line in separators { line.removeFromSuperview() }
+        separators = []
+        separatorBeforeItem = []
 
-        for action in actions {
+        var entries: [(action: ToolbarAction, separated: Bool)] = actions.map { ($0, false) }
+        if more {
+            entries.append((ToolbarAction(id: "more", label: "", symbol: "ellipsis"), true))
+        }
+        if copy {
+            entries.append((ToolbarAction(id: "copy", label: "复制", symbol: "doc.on.doc"), true))
+        }
+
+        for (action, separated) in entries {
             let view = ItemView(action: action)
             view.onActivate = { [weak self] tapped in
                 guard let self else { return }
                 self.onAction?(tapped)
                 self.hide(reason: "action")
             }
+            if separated { separatorBeforeItem.insert(items.count) }
             items.append(view)
         }
-        if more {
-            let view = ItemView(action: ToolbarAction(id: "more", label: "", symbol: "ellipsis"))
-            view.onActivate = { [weak self] tapped in
-                guard let self else { return }
-                self.onAction?(tapped)
-                self.hide(reason: "action")
+        for (index, view) in items.enumerated() {
+            if separatorBeforeItem.contains(index) {
+                let line = NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 16))
+                line.wantsLayer = true
+                line.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.6).cgColor
+                separators.append(line)
+                panel.contentView?.addSubview(line)
             }
-            items.append(view)
-            let line = NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 16))
-            line.wantsLayer = true
-            line.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.6).cgColor
-            separatorView = line
-            panel.contentView?.addSubview(line)
+            panel.contentView?.addSubview(view)
         }
-        for view in items { panel.contentView?.addSubview(view) }
     }
 
     /// Place the strip near an anchor rectangle (AX coordinates) or point.
     func show(text: String, rawText: String, source: String, app: String,
               preview: Bool, element: AXUIElement?, anchorAXRect: CGRect?, anchorAXPoint: CGPoint?,
               context: DocumentContext? = nil) {
+        // Every toolbar button is switched off: there is nothing to show.
+        guard !items.isEmpty else {
+            debugLog("show skipped: no enabled toolbar items")
+            return
+        }
         currentText = text
         currentRawText = rawText
         currentSource = source
@@ -745,18 +762,18 @@ final class ToolbarController: NSObject, NSWindowDelegate {
     @discardableResult
     private func layout(place: Bool, size: NSSize) -> CGFloat {
         var x = Self.padding
+        var separatorCursor = 0
         for (index, view) in items.enumerated() {
-            let isMore = view.action.id == "more"
-            if index > 0 {
-                if isMore, separatorView != nil {
-                    x += 8
-                    if place, let separator = separatorView {
-                        separator.frame = NSRect(x: x, y: (size.height - 16) / 2, width: 1, height: 16)
-                    }
-                    x += 1 + 8
-                } else {
-                    x += 6
+            if separatorBeforeItem.contains(index) {
+                x += 8
+                if place, separatorCursor < separators.count {
+                    separators[separatorCursor].frame = NSRect(
+                        x: x, y: (size.height - 16) / 2, width: 1, height: 16)
                 }
+                separatorCursor += 1
+                x += 1 + 8
+            } else if index > 0 {
+                x += 6
             }
             let itemWidth = ItemView.width(for: view.action)
             if place {
@@ -836,6 +853,16 @@ final class Monitor {
     init() {
         controller.onAction = { [weak self] action in
             guard let self else { return }
+            if action.id == "copy" {
+                let text = self.controller.currentRawText.isEmpty
+                    ? self.controller.currentText
+                    : self.controller.currentRawText
+                let pasteboard = NSPasteboard.general
+                pasteboard.clearContents()
+                pasteboard.setString(text, forType: .string)
+                emit(["type": "copied", "text": String(text.prefix(200)), "length": text.count])
+                return
+            }
             self.onAction?(action, self.controller.currentText, self.controller.currentSource,
                            self.controller.currentPreview)
             let context = self.controller.currentContext
@@ -854,11 +881,11 @@ final class Monitor {
             self?.dismissalTimer = nil
             emit(["type": "hidden", "reason": reason])
         }
-        controller.configure(actions: config.actions, more: config.more)
+        controller.configure(actions: config.actions, more: config.more, copy: config.copy)
     }
 
     func configureToolbar() {
-        controller.configure(actions: config.actions, more: config.more)
+        controller.configure(actions: config.actions, more: config.more, copy: config.copy)
     }
 
     // MARK: event tap
@@ -1270,6 +1297,7 @@ func applyConfig(_ object: [String: Any]) {
     if let value = object["clipboardFallback"] as? Bool { next.clipboardFallback = value }
     if let value = object["showDelayMs"] as? Int { next.showDelayMs = min(max(0, value), 1000) }
     if let value = object["more"] as? Bool { next.more = value }
+    if let value = object["copy"] as? Bool { next.copy = value }
     if let value = object["hideOnScroll"] as? Bool { next.hideOnScroll = value }
     if let value = object["debug"] as? Bool { next.debug = value }
     if let raw = object["actions"] as? [[String: Any]] {

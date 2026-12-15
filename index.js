@@ -50,54 +50,88 @@ const DEFAULT_SKILLS = [
     id: 'translate',
     label: '翻译',
     symbol: 'translate',
+    enabled: true,
     provider: 'deepseek-account',
     model: 'deepseek-flash',
     reasoningEffort: 'off',
     search: false,
-    template: [
-      '翻译下面这段文字，只输出译文：',
-      '{selection}',
-      '',
-      '{{paragraph}}',
-      '上下文（同一段落，仅供理解，不要翻译）：',
-      '{paragraph}',
-      '{{/paragraph}}',
-    ].join('\n'),
+    template: `翻译下面这段文字，只输出译文：
+{selection}
+
+{{paragraph}}
+上下文（原文段落，仅供理解，不要翻译）：
+{paragraph}
+{{/paragraph}}`,
   },
   {
     id: 'lookup',
     label: '查词',
     symbol: 'character.book.closed',
+    enabled: true,
     provider: 'deepseek-account',
     model: 'deepseek-flash',
     reasoningEffort: 'off',
     search: false,
-    template: [
-      '查这个词语：{selection}',
-      '给出词典式说明：读音（英文时需要）、词性、本句中的义项；若为成语或俗语，说明含义与常见用法。不要翻译整句。',
-      '',
-      '{{sentence}}',
-      '所在句子（仅供理解）：',
-      '{sentence}',
-      '{{/sentence}}',
-    ].join('\n'),
+    template: `以下是词汇查询的回答规则：
+如果是英文，按照以下模板回答(中括号[]部分是占位，需要替换为其所要求的内容；括号（）内的部分是示例，你应该替换掉这些部分，包括 “[]” 和 “（）” 符号)：
+
+**[还原后的词形]**
+
+▶ 美语音标：[IPA 国际音标]
+
+▶ 词根词缀分析
+
+- **词根**：[若有，标注来源及含义，如希腊/拉丁词根]
+- **词缀**：[前缀/后缀，标注含义；例如，否定前缀un-=不， un-（不）+ happiness（快乐）→ 不快乐]
+
+▶ 常见含义
+
+- **[常用含义1（如果用户提供了上下文，那么该词在上文中的含义必须列在这里作为第一个），格式上先写词性，如果该词性发音特殊，这词性后注明音标，否则不需要，然后给出翻译成中文时的常见表达，可以有多个，用“，”分隔]**
+    - **使用场景**：[用生活化语言、类似于柯林斯词典的风格，一句大白话说清楚何时用它]
+    - **例句**：[例：The company plans to upgrade its software system. 这个公司计划升级其软件系统。]
+- [如果有其他常用含义，继续列出，非常见含义不用列出]
+
+▶ 易混淆词汇
+
+| 类型 | 词汇 | 关联或区别 |
+|---|----|---|
+| 相同词根 | [相同词根的常见词，例：portable(adj.便携的/可移植的)、transport(v.运输；n.交通工具/交通运输系统)；若没有，本行表格可以跳过] | [一句话教如何记忆] |
+| 相同词缀 | [相同词缀的常见词；若没有，本行表格可以跳过] | [一句话教如何记忆] |
+| 字形相似 | [指的是词根字符和当前词形似，但排列不同或某个字符不同；若没有，本行表格可以跳过] | [一句话教如何辨别、记忆] |
+| 同近义词 | [若没有，本行表格可以跳过] | [一句话教如何辨别、使用] |  
+
+
+如果是中文，按以下格式回答：
+
+- 拼音：单个字时需给出；多个字时，只给出生僻字或易读错字的读音
+- 含义：先说明含义，然后说明什么场景下使用，再给出例句；常见含义有多个的话，分点列出
+- 来源：如果是成语或俗语或网络用语，给出出处；否则不用给出
+
+---
+
+以下是待查询词汇：
+{selection}
+
+{{sentence}}
+所在句子（仅供辅助理解）：
+{sentence}
+{{/sentence}}`,
   },
   {
     id: 'explain',
     label: '解释',
     symbol: 'text.magnifyingglass',
+    enabled: true,
     provider: 'deepseek-account',
     model: 'deepseek-flash',
     reasoningEffort: 'low',
     search: true,
-    template: [
-      '解释「{selection}」在这个语境中的含义：它指什么，以及作者在这里为什么这样用。必要时给一个简短例子，不要复述整段；需要核对事实或出处时可以调用 web_search。',
-      '',
-      '{{paragraph}}',
-      '上下文：',
-      '{paragraph}',
-      '{{/paragraph}}',
-    ].join('\n'),
+    template: `解释这个概念/术语/句子：{selection}
+
+{{paragraph}}
+上下文（用于辅助你理解我看到这个概念时所在的语境，不要直接翻译）：
+{paragraph}
+{{/paragraph}}`,
   },
 ];
 
@@ -113,6 +147,7 @@ function normalizeSkill(entry) {
   const effort = typeof entry.reasoningEffort === 'string' ? entry.reasoningEffort : '';
   return {
     id,
+    enabled: entry.enabled !== false,
     label: typeof entry.label === 'string' && entry.label.trim() !== ''
       ? entry.label.trim().slice(0, 12)
       : (fallback?.label ?? id),
@@ -209,6 +244,8 @@ const DEFAULTS = {
   showDelayMs: 90,
   /** Add the trailing ⋯ item after a divider. */
   more: false,
+  /** Add the copy button on the far right of the toolbar. */
+  copy: true,
   /** Dismiss the toolbar when the user scrolls. */
   hideOnScroll: true,
   /** Emit protocol diagnostics to the client log. */
@@ -393,6 +430,7 @@ export function apply(ctx, rawConfig) {
   const config = { ...DEFAULTS, ...(rawConfig && typeof rawConfig === 'object' ? rawConfig : {}) };
   const saved = readStateFile();
   let enabled = typeof saved.enabled === 'boolean' ? saved.enabled : config.enabled !== false;
+  let copyEnabled = typeof saved.copy === 'boolean' ? saved.copy : config.copy !== false;
   // Saved skills win over the built-in defaults; the patch only seeds them.
   let skills = normalizeSkills(Array.isArray(saved.skills) ? saved.skills : DEFAULT_SKILLS);
 
@@ -414,6 +452,8 @@ export function apply(ctx, rawConfig) {
   let lastRun = null;
   /** Last placeholder action the user clicked. */
   let lastAction = null;
+  /** Last copy the user triggered from the toolbar. */
+  let lastCopy = null;
   let lastHidden = null;
   const clientLog = [];
   const diagnostics = [];
@@ -435,9 +475,12 @@ export function apply(ctx, rawConfig) {
     clipboardFallback: config.clipboardFallback !== false,
     showDelayMs: Number(config.showDelayMs) || 90,
     more: config.more !== false,
+    copy: copyEnabled,
     hideOnScroll: config.hideOnScroll !== false,
     debug: config.debug === true,
-    actions: skills.map((skill) => ({ id: skill.id, label: skill.label, symbol: skill.symbol })),
+    actions: skills
+      .filter((skill) => skill.enabled !== false)
+      .map((skill) => ({ id: skill.id, label: skill.label, symbol: skill.symbol })),
   });
 
   const sendConfigure = () => {
@@ -492,6 +535,16 @@ export function apply(ctx, rawConfig) {
           context: contextSummary(message.context),
           at: Date.now(),
         };
+        break;
+      }
+      case 'copied': {
+        const text = String(message.text ?? '');
+        lastCopy = {
+          preview: shortPreview(text),
+          length: Number.isFinite(Number(message.length)) ? Number(message.length) : text.length,
+          at: Date.now(),
+        };
+        recordClientLog('copied', `${lastCopy.length} chars`);
         break;
       }
       case 'hidden':
@@ -601,6 +654,7 @@ export function apply(ctx, rawConfig) {
     helper: { ...helperState },
     config: {
       enabled,
+      copy: copyEnabled,
       minChars: configurePayload().minChars,
       clipboardFallback: configurePayload().clipboardFallback,
       more: config.more !== false,
@@ -614,6 +668,7 @@ export function apply(ctx, rawConfig) {
     defaults: DEFAULT_SKILLS,
     lastSelection,
     lastAction,
+    lastCopy,
     lastHidden,
     lastRun,
     context: contextSummary(lastContext),
@@ -825,7 +880,7 @@ export function apply(ctx, rawConfig) {
 
   const settingsHandler = async (req, res) => {
     if (req.method !== 'POST') {
-      json(res, 200, { enabled });
+      json(res, 200, { enabled, copy: copyEnabled });
       return;
     }
     const body = await readJsonBody(req);
@@ -836,16 +891,28 @@ export function apply(ctx, rawConfig) {
       json(res, 400, { error: 'invalid JSON' });
       return;
     }
+    const next = {};
     if (patch.enabled !== undefined) {
       if (typeof patch.enabled !== 'boolean') {
         json(res, 400, { error: 'enabled must be a boolean' });
         return;
       }
       enabled = patch.enabled;
-      writeStateFile({ enabled });
+      next.enabled = enabled;
+    }
+    if (patch.copy !== undefined) {
+      if (typeof patch.copy !== 'boolean') {
+        json(res, 400, { error: 'copy must be a boolean' });
+        return;
+      }
+      copyEnabled = patch.copy;
+      next.copy = copyEnabled;
+    }
+    if (Object.keys(next).length > 0) {
+      writeStateFile(next);
       sendConfigure();
     }
-    json(res, 200, { enabled });
+    json(res, 200, { enabled, copy: copyEnabled });
   };
 
   /** Read or replace the toolbar skills. */
@@ -1100,7 +1167,7 @@ export function apply(ctx, rawConfig) {
   if (process.platform !== 'darwin') {
     diagnostics.push('the selection toolbar is macOS only');
   }
-  logger.info(`listening; enabled=${String(enabled)} skills=${skills.map((skill) => skill.id).join(',')} presets=${PRESETS.map((preset) => preset.id).join(',')}`);
+  logger.info(`listening; enabled=${String(enabled)} copy=${String(copyEnabled)} skills=${skills.filter((skill) => skill.enabled !== false).map((skill) => skill.id).join(',')} presets=${PRESETS.map((preset) => preset.id).join(',')}`);
 }
 
 export { DEFAULTS, DEFAULT_SKILLS };

@@ -1,187 +1,204 @@
 # Selection toolbar (`@local/dsh-selection-toolbar`)
 
-Select text in **any** macOS app, release the mouse, and a small toolbar floats next to the selection:
+English | **[简体中文](README.md)**
 
-**翻译 · 解释 · AI 搜索 · 问问 DeepSeek · 总结 · ⋯**
+Select text in **any app** on your Mac and a small toolbar pops up next to the selection. One click **translates, looks up, or explains** it (automatically starting a new session, shown in the floating panel when the Hotkey Popout plugin is installed), or use the **Copy** button on the far right to put the selected text straight on the pasteboard.
 
-![Selection toolbar](assets/toolbar.png)
+![The toolbar appearing below a paragraph selected in TextEdit](assets/selection-in-context.png)
 
-This is the smallest useful version of Doubao's desktop "selection toolbar": it implements **selecting text → the toolbar appears**, nothing more. The items are placeholders for now; a click dismisses the toolbar and records which one you picked.
+![Platform](https://img.shields.io/badge/platform-macOS-555)
+![Type](https://img.shields.io/badge/DSH-local%20link%20plugin-blue)
+![Build](https://img.shields.io/badge/build-no%20build%20step%2C%20compiled%20on%20demand-success)
+![Permissions](https://img.shields.io/badge/permissions-Accessibility%20required-orange)
 
-## Capabilities (translate / lookup / explain)
+## Table of contents
 
-The toolbar has exactly these three items; one click creates a session and opens it in the floating window.
+- [What it does](#what-it-does)
+- [Install](#install)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [How it works](#how-it-works)
+- [Trigger rules and safety bounds](#trigger-rules-and-safety-bounds)
+- [Limits](#limits)
+- [Troubleshooting](#troubleshooting)
+- [Files](#files)
+- [Developing](#developing)
+- [License](#license)
 
-| Action | Context | Thinking | Tools | Prompt |
+## What it does
+
+- Select text in any app and the toolbar appears next to the selection (flips above when there is no room). It is a **non-activating panel**: clicking it never steals focus or loses the selection.
+- Three built-in skills; each click starts a new session and sends a prepared prompt. On the far right (after a divider) is a **Copy** button that writes the selected text to the pasteboard without stealing focus or creating a session:
+
+| Skill | Context | Thinking | Web access | What it does |
 | --- | --- | --- | --- | --- |
-| Translate | paragraph | `off` | none | Output the translation only; the paragraph is context |
-| Lookup | sentence | `off` | none | Dictionary entry: pronunciation, part of speech, the sense used here |
-| Explain | paragraph | `low` | `web_search` only | What the concept means here; may search to verify |
+| Translate (`translate`) | paragraph | `off` | none | Outputs the translation only; the paragraph is context for understanding |
+| Lookup (`lookup`) | sentence | `off` | none | Dictionary-style entry: pronunciation, part of speech, the meaning in this sentence; selections over 20 characters fall back to Explain |
+| Explain (`explain`) | paragraph | `low` | `web_search` only | Explains the concept in its context, optionally verifying online |
 
-**Minimal context**:
-
-* The system prompt is one sentence (the persona of the `selection-tool` / `selection-tool-search` presets, `complete: true`, runtime context off);
-* Neither preset carries a skill row; the explain preset adds only `@deepseek-ai/dsh-tool-web` with `search: true, fetch: false`;
-* The few host-registered global tools are denied for both presets from `agent/created`, so translate/lookup report `tools = []` and explain reports `tools = ['web_search']`;
-* The model is **pinned** to `deepseek-account / deepseek-flash` (`provider` / `model` config) and does not follow the app default; the model id wins over the provider, so if the configured provider does not list it the first provider that does is used. A session-local `model/selection` event carries the route and the thinking level (`off` / `low`) and is written from `agent/created` on first start only, so reopening a session never overwrites a model the user picked;
-* The user message carries only the action, the selection and the context that action needs.
-
-Sessions and display: the Host creates the session with `sessionController.create({ agentPreset })`, sends the message with `prompt`, then calls the **Hotkey Popout** plugin's `/hotkey-popout/trigger` (`open-session`, a 180 ms pause, then `show-window`). 700 ms after showing it reads the popup's client log to confirm the navigation was applied and repeats `open-session` once if not (a page that was still loading skips queued events on connect). Without that plugin the session still lands in the sidebar and `popoutError` records why.
-
-> The popup has its own "start a new session after idling for N minutes" rule. To keep it from fighting the "show this session" request, the Hotkey Popout client waits 260 ms before deciding to start a new conversation and re-reads the persisted state: a navigation that arrived meanwhile (cleared `hiddenAt`, or a recent `navigatedAt`) makes it restore that session instead. It also checks once more right before `startSession`, so a late navigation cannot be overwritten.
-
-`POST /selection-toolbar/act` `{id,text,paragraph,sentence}` runs one capability for testing; Settings shows the last run with its session id, message length, granularity and thinking level.
-
-## Skill manager (Settings → General → Selection toolbar)
-
-Opening that row (or **Manage skills**) shows one row per skill (name plus its model, thinking level and search state); **Edit skill** opens the form:
-
-| Field | Meaning |
-| --- | --- |
-| Model | Any model from the Host catalog (provider · model); each skill may differ |
-| Thinking level | The efforts that model supports; disabled when it has none |
-| Search | Whether this skill may call `web_search` (on → `selection-tool-search` preset, off → `selection-tool`) |
-| Prompt template | The user message; must contain `{selection}` |
-
-Template syntax (a deliberately small subset):
-
-* `{selection}`, `{paragraph}`, `{sentence}`, `{line}`, `{context}` (paragraph, else sentence);
-* `{{paragraph}}…{{/paragraph}}` renders only when the value is non-empty (same for the others). The default templates use it to drop the whole context block;
-* a context that is not longer than the selection counts as empty; rendered text collapses blank runs and is trimmed.
-
-Saving validates the template, the model and the effort; the change applies immediately and the toolbar items follow. Skills live in `~/.dsh/selection-toolbar.json` under `skills`; the patch no longer carries actions.
-
-Each skill's model, thinking level and search are session-local: a `model/selection` event is written into the new session right after creation and the next request uses it; the preset-level selection is only a fallback. The app default model is untouched.
-
-## Context (sentence / paragraph)
-
-After a selection the helper also tries to capture the **semantic unit around it** and hands it to the Host in the `selection` event (memory only). Toolbar items can choose a different granularity later. Settings → General shows the granularity and its source.
-
-| `source` | Coverage | How |
-| --- | --- | --- |
-| `marker` | Chrome, Electron (Harness itself, Feishu, …) | Chromium text markers: `AXTextMarkerForIndex` → `AXParagraphTextMarkerRangeForTextMarker` / `AXSentenceTextMarkerRangeForTextMarker` → `AXStringForTextMarkerRange`, giving the exact DOM paragraph, sentence and line |
-| `range` | TextEdit, Notes and other Cocoa text views | `AXSelectedTextRange` plus `AXStringForRange`, expanded to newline boundaries; sentences cut at `。！？；` and other punctuation |
-| `none` | Apps without accessible text (WeChat, …) | Only the selected words; the `⌘C` fallback also carries only the selection |
-
-Limits:
-
-* Caps: selection 2000 characters, paragraph 2000, sentence 500, line 500. `contextFor()` no longer truncates a second time: a context that is not longer than the selection is dropped.
-* A lookup with a selection over 20 characters counts as a misclick and runs as "explain" instead (preset, thinking level and context granularity).
-* Only a ±900 character window around the selection is read; a longer paragraph is marked `partial` and usually only the sentence is returned.
-* **A context is only accepted when it actually contains the selected words.** Some apps report a range that does not match their text; the helper then returns `none` instead of a wrong paragraph.
-* Chromium's accessibility tree is enabled on demand, so at times the whole tree is invisible and only the selection is available.
-
-## Interaction
-
-| Action | Result |
-| --- | --- |
-| Drag-select text, then release | Toolbar appears below the selection (above it when there is no room) |
-| Double-click a word | Same |
-| `Shift` + arrows, or `⌘A` | Same |
-| Click a toolbar item | Records the click and dismisses (placeholder) |
-| Click outside / `Esc` / scroll / app switch / selection change | Dismisses |
-| Settings → General → **Selection toolbar** | Status, last selection and click, on/off switch, and "Try it" |
-
-The panel is **non-activating**: clicking it never takes keyboard focus away from the app you are editing, so the selection survives.
+- Each skill has its own model, thinking level, web access, and prompt template, managed under **Settings → General → Selection toolbar**.
+- **Every button has its own switch:** the three skills and the Copy button can each be toggled independently. A switched-off skill disappears from the toolbar but stays in settings so you can turn it back on; when all skills are off no empty panel appears, while Copy is unaffected.
 
 ## Install
 
-In DeepSeek Harness: Plugin Marketplace → local directory → this folder, or ask the agent to install it with `plugin_manager`:
+**Requirements:**
 
-```
-install_bundle /Users/bytedance/Documents/ChatGPT/BetterAI/dsh-selection-toolbar
-```
+- macOS only; it shares a runtime baseline with the companion Hotkey Popout plugin (tested on **DeepSeek Harness 0.3.0**; 0.2.2 or newer is recommended).
+- The Xcode command line tools (Apple’s official toolchain, about 1–2 GB; **the full Xcode app is not required**): verify with `xcrun --find swiftc`; if missing, run `xcode-select --install`, follow the system prompt, and reopen your terminal.
+- This plugin needs the **Accessibility permission** (see below).
 
-On first start the Host half compiles `native/selection-helper.swift` with `xcrun swiftc` (about 2 seconds, needs the Xcode command line tools) into `~/Library/Caches/dsh-selection-toolbar/`; the source is the single source of truth and is recompiled whenever it changes. Refresh the window (`⌘ R`) once to load the new Settings row.
+Plain ESM with no install/build step; the native helper compiles on demand on first run.
+
+Pick either install path:
+
+1. **UI:** DeepSeek Harness → Plugins → Add plugin → local directory → select this repository folder.
+2. **Ask an agent:** in a conversation, ask the agent to install the local bundle through `plugin_manager`, passing the **absolute path** to this repository, for example `/Users/<you>/code/dsh-selection-toolbar`.
+
+Restarting the app is enough (if you do not restart, an already-open window needs a `⌘R` refresh to load the Client settings row). On first start `index.js` compiles `native/selection-helper.swift` with `xcrun swiftc` (about 2 seconds) into `~/Library/Caches/dsh-selection-toolbar/`, recompiling automatically when the source changes.
+
+**Verify:** under **Settings → General → Selection toolbar** the status row shows “running” with healthy permissions; clicking “Try it” pops a preview toolbar with sample text at the mouse without needing a real selection.
+
+### Accessibility permission
+
+Reading selected text in other apps requires the **Accessibility** permission; Screen Recording is not needed. The helper is launched by Harness and inherits its grant, so there is usually no extra prompt. If ungranted, the settings row shows a red hint with an “Open System Settings” button that opens the Accessibility pane directly.
+
+## Usage
+
+### How to trigger it
+
+![The toolbar itself: Translate, Lookup, Explain, and the Copy button on the far right](assets/toolbar.png)
+
+| Action | Effect |
+| --- | --- |
+| Left-button drag then release / double-click a word | Toolbar appears near the selection |
+| `Shift` + arrow keys (add `⌥` for word selection) | Same |
+| Plain `⌘A` (select all) | Same |
+| Click the **Copy** button | Writes the selected text to the pasteboard without stealing focus or creating a session, then closes the toolbar |
+| Click outside / `Esc` / scroll / switch app / selection changes | Close the toolbar |
+
+### Skill manager
+
+![Settings → General → Selection toolbar: two master switches and a switch per skill](assets/settings-row.svg)
+
+Under **Settings → General → Selection toolbar**:
+
+- Two master switches at the top: **Show the toolbar when text is selected** (master) and **Copy button** (shows/hides the far-right Copy button); both are written to `~/.dsh/selection-toolbar.json`.
+- Open **Manage skills**: each skill is one row with its own **switch** at the front (turning it off removes the button from the toolbar but keeps its config); click “Edit skill” to edit:
+
+| Field | Description |
+| --- | --- |
+| Model | Chosen from the Host model catalog (provider · model); can differ per skill |
+| Thinking level | Levels supported by that model (`off`/`low`/`high`/`max`); unsupported ones are disabled |
+| Search | Whether to enable `web_search` (on → `selection-tool-search` preset, off → `selection-tool` preset) |
+| Prompt template | The user message sent to the model; must contain `{selection}` |
+
+Template syntax (a small subset):
+
+- Placeholders: `{selection}` selected text, `{paragraph}`, `{sentence}`, `{line}`, `{context}` automatic (paragraph first, then sentence).
+- Optional blocks: `{{paragraph}}…{{/paragraph}}`; the whole block is dropped when the value is empty.
+- Context no longer than the selection is treated as empty, so no low-signal content is sent.
+
+Skills (including each skill’s `enabled` switch) live in the `skills` field of `~/.dsh/selection-toolbar.json`, and the copy switch in the same file’s `copy` field; saving applies immediately and syncs the helper toolbar.
 
 ## Configuration
 
-Override the `selection-toolbar` row's `config` in this package's `cordis.patch.yml` or in your profile patch:
+Override under `config` in this package’s `cordis.patch.yml` or the profile patch `~/.dsh/profiles/<profile>/cordis.patch.yml` (on desktop, `<profile>` is usually `desktop`). For a local link plugin, editing the package’s own `cordis.patch.yml` is simplest. Toolbar items are driven by skills, so **do not put actions in the patch**.
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` | Master switch; runtime toggles are persisted and take precedence over the patch |
+| `copy` | `true` | Whether to show the Copy button on the far right of the toolbar; toggleable at runtime |
+| `minChars` | `1` | Selections shorter than this are ignored |
+| `clipboardFallback` | `false` | Simulate `⌘C` when no accessibility selection is available (off by default; subject to blocklists) |
+| `showDelayMs` | `90` | Delay between mouse-up and reading the selection, clamped to 0–1000 |
+| `more` | `false` | Add a trailing `⋯` item after a divider |
+| `hideOnScroll` | `true` | Dismiss the toolbar on scroll |
+| `popout` | `true` | Whether to present results in the Hotkey Popout floating panel |
+| `debug` | `false` | Advanced: write decision diagnostics to the helper log |
+| `helperPath` | `''` | Advanced: explicit helper binary; empty compiles on demand |
+| `provider` | `deepseek-account` | Advanced: fallback route for capability sessions; per-skill models are set in “Manage skills” |
+| `model` | `deepseek-flash` | Advanced: fallback model for capability sessions, independent of the app default |
+| `agentPreset` | `selection-tool` | Advanced: agent preset used by capability sessions |
 
 ```yaml
 - id: selection-toolbar
   name: '@local/dsh-selection-toolbar'
   config:
-    enabled: true              # master switch; also toggled at runtime from Settings
-    minChars: 1                # shorter selections are ignored
-    clipboardFallback: false   # simulate ⌘C when no accessible selection (off by default)
-    showDelayMs: 90            # delay between mouse-up and reading the selection
-    more: true                 # the trailing ⋯ after a divider
-    hideOnScroll: true         # dismiss on scroll
-    debug: false               # log decisions to the plugin log
-    actions:                   # display order; `symbol` is an SF Symbol name
-      - id: translate
-        label: 翻译
-        symbol: translate
-      - id: explain
-        label: 解释
-        symbol: viewfinder
-      - id: search
-        label: AI 搜索
-        symbol: magnifyingglass
-      - id: ask
-        label: 问问 DeepSeek
-        symbol: quote.opening
-      - id: summary
-        label: 总结
-        symbol: text.alignleft
+    enabled: true
+    minChars: 1
+    clipboardFallback: false
+    more: false
+    copy: true
+    provider: deepseek-account
+    model: deepseek-flash
+    agentPreset: selection-tool
+    popout: true
 ```
 
-The runtime switch is persisted to `~/.dsh/selection-toolbar.json` and overrides the patched `enabled`.
+> **Note:** the runtime `enabled` and `copy` toggles, plus the skills (each with its `enabled`), are written to `~/.dsh/selection-toolbar.json` and take precedence over the patch.
 
 ## How it works
 
-Three parts:
+The plugin has three parts. The full context pipeline, capability-session mechanics, and protocol are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Chinese only for now).
 
-* **`native/selection-helper.swift`** — an AppKit process that owns the native experience:
-  * a listen-only `CGEventTap` watches mouse-up, keys and scrolling across the whole Mac;
-  * the Accessibility API reads the focused element's selected text and selection rect (focused element, then ancestors, then a bounded walk down — WebKit/Chromium keep the text on the web area);
-  * a borderless `.nonactivatingPanel` with a vibrancy card, rounded corners and the system window shadow hosts the toolbar, positioned against the selection, flipped at screen edges, and following the active display;
-  * selection changes, app switches, `Esc`, outside clicks and scrolling dismiss it.
-* **`index.js` (Host)** — owns the helper process (compile, spawn, restart on crash, push config) and serves what the window needs:
-  * `GET /selection-toolbar/state` — helper status, permission, last selection, last action, config;
-  * `POST /selection-toolbar/trigger` — `preview` / `hide` / `retry` / `permission`;
-  * `POST /selection-toolbar/settings` — the switch;
-  * `POST|GET /selection-toolbar/client-log` — beacons from the Settings row, so rendering can be verified without a console.
-* **`client.js` (Client)** — only the Settings → General row: status, last selection/click, switch, "Try it".
+- **`native/selection-helper.swift` (native helper):** listens to mouse/keyboard/scroll through a listen-only `CGEventTap`, reads the focused element’s selected text, rectangle, and context via Accessibility, and hosts the toolbar in a `.nonactivatingPanel` frosted panel positioned at the selection. It renders only the enabled buttons pushed by the Host: a skill click reports its id back to the Host, while **Copy** writes the pasteboard locally (no session) and emits a `copied` event.
+- **`index.js` (Host):** manages the helper (compile, launch, crash restart, config push), registers seven local HTTP routes, registers two minimal agent presets at runtime, filters toolbar buttons by `enabled`, and creates capability sessions, assembles prompts, and hands results to the popout.
+- **`client.js` (Client):** only registers the **Settings → General** row: status, latest selection/copy/run, the master and copy switches, “Try it”, and the skill-manager form (with a per-skill switch).
 
-### Permission
+### Integration with Hotkey Popout
 
-Reading another app's selected text needs the **Accessibility** permission. The helper is spawned by Harness and inherits Harness's own grant (already present on this Mac), so there is normally no extra prompt. Without it, the Settings row explains the problem and offers a button that opens the right System Settings pane.
+![Clicking Translate opens the result as a new session in the floating panel](assets/result-in-popout.svg)
+
+When `popout: true` and `dsh-hotkey-popout` is installed, after a capability session is created it calls that plugin’s `/hotkey-popout/trigger` (`open-session`, then after a short delay `show-window`) to present the result in the floating panel, then reads its client-log to confirm navigation and retries once if needed. Without that plugin (or when disabled), the session is still created and stays in the main window sidebar, with `popoutError` recorded in the state.
 
 ### Why a native helper
 
-Harness's Host runs as plain Node inside the Electron main process, so a plugin cannot reach `NSPanel`, `CGEventTap` or Accessibility elements. A separate AppKit process is the cheapest way to get both a true global watcher and a non-activating panel that floats over any Space.
+The DSH Host runs as plain Node under the Electron main process, where a plugin cannot reach `CGEventTap`, Accessibility elements, or `NSPanel`. A separate AppKit process is the smallest way to get global monitoring plus a non-activating floating window across every Space.
 
 ## Trigger rules and safety bounds
 
-* **Left mouse button only.** Right clicks are ignored entirely (no detection, no synthetic keys), so context menus are left alone; a right click elsewhere just dismisses the toolbar.
-* **Exact keyboard shortcuts only**: `⇧`+arrows (optionally `⌥` for word-wise) and `⌘A` alone. Screenshot shortcuts such as `⌘⇧A` / `⌃⌘A` are no longer mistaken for "select all".
-* **Keyboard gestures never simulate ⌘C**; they only read the accessibility selection.
-* **Selections must be meaningful text**: after removing zero-width/control characters at least one letter or digit is required; `AXImage` elements, punctuation-only and blank selections are rejected, so selecting an image does not open the toolbar.
-* **The ⌘C fallback is off by default.** When enabled it still requires a left drag/double-click, a text-like focused element, no image data on the pasteboard, a result that is not a URL/file path, and not a terminal, password field or the lock screen.
+- **Selection detection is triggered only by left-button release:** right-click never triggers detection or synthetic keys; however, when the toolbar is already open, right-clicking outside it dismisses the toolbar (system context menus are unaffected).
+- **Exact keyboard gestures only:** `Shift+arrows` and plain `⌘A`; screenshot shortcuts like `⌘⇧A` or `⌃⌘A` are never mistaken for select-all.
+- **Keyboard gestures never synthesize `⌘C`**; they only read the accessibility selection.
+- **The selection must be meaningful text:** at least one letter or digit; `AXImage`, `AXSecureTextField`, pure symbols, and whitespace are rejected.
+- **The `⌘C` fallback is off by default;** when enabled it only runs for left drag/double-click on text-like controls, with no image/URL/file on the pasteboard, excluding terminals, secure fields, the lock screen, and system settings, and the pasteboard is fully restored afterwards.
 
-## Limitations
+## Limits
 
-* macOS only.
-* With the ⌘C fallback off by default, an app that exposes no accessible text at all (e.g. the WeChat chat pane) will not show the toolbar. Enable `clipboardFallback` if you want it and accept the synthetic-key side effects (screenshot tools, context menus).
-* Keyboard selection is limited to `⇧`+arrows and `⌘A`.
-* The toolbar does not follow the drag; it appears after the mouse is released.
-* The toolbar is a native AppKit view, so it follows the system appearance rather than the Harness theme.
+- macOS only, and the Accessibility permission is required.
+- Apps that expose no accessibility text (e.g. the WeChat chat area, `source=none`) do not show the toolbar by default; you can enable `clipboardFallback`, accepting the side effects of synthetic key presses.
+- The toolbar is a native AppKit view that follows the **system** appearance, not the DSH theme.
+- The toolbar does not follow an in-progress drag; it appears only after mouse-up.
+
+## Troubleshooting
+
+| Symptom | Cause / check | Fix |
+| --- | --- | --- |
+| No toolbar after selecting | Missing permission / app has no AX text / selection too short / master off | Check the status row and permission hint; grant Harness Accessibility; review `minChars` and `enabled` |
+| `clipboardFallback` still does not copy | Hit a terminal/secure-field/lock-screen/image blocklist — by design | Use an app with accessibility text, or adjust the selection |
+| Skill click errors or no session | See the “last run” error and client-log | Check model catalog availability; the plugin falls back to the default route and logs it |
+| Session created but no floating panel | Popout plugin missing/disabled or `popout:false` | Expected; the session is in the sidebar, reason recorded in `popoutError` |
+| Helper exits repeatedly | Crash auto-restart has reached its cap | Click “Restart” in the settings row and enable `debug:true` for helper logs |
 
 ## Files
 
-```
-index.js                       Host plugin: helper lifecycle and HTTP surface
-client.js                      Client plugin: the Settings → General row
-cordis.patch.yml               Bundle patch and default config
-native/selection-helper.swift  macOS selection watcher + floating toolbar (source of truth)
-bin/                           Generated helper binaries (gitignored, built on demand)
-locale/{en,zh}.json            Plugin title and description
+```text
+index.js                       Host plugin: helper lifecycle, capability sessions, HTTP routes
+client.js                      Client plugin: Settings → General status row and skill manager
+cordis.patch.yml               Bundle patch and default configuration
+native/selection-helper.swift  macOS selection monitor + floating toolbar (source of truth)
+bin/                           Locally compiled helper binary (gitignored, not committed or packaged; compiled on first run if missing)
+docs/ARCHITECTURE.md           In-depth architecture, context pipeline, and protocol reference
+locale/{en,zh}.json            Plugin name and description
 icon.svg                       Plugin icon
-assets/toolbar.png             README screenshot
+assets/                        README images (screenshots and diagrams)
 ```
+
+## Developing
+
+- Edit `client.js` → refresh with `⌘R`; edit `index.js` → restart the app; edit Swift → recompiles automatically.
+- Adding a skill, changing trigger gestures / sensitive-app blocklists, swapping the presentation channel, the marker/range/none context pipeline, and the capability-session presets/tool denial are covered in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)

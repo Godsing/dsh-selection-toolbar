@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
 
     const NS = 'selection-toolbar';
-    const BUILD = 'w2';
+    const BUILD = 'w3';
     const STATE_PATH = '/selection-toolbar/state';
     const TRIGGER_PATH = '/selection-toolbar/trigger';
     const SETTINGS_PATH = '/selection-toolbar/settings';
@@ -67,6 +67,9 @@ window.__ModuleLoader__.load({
         on: 'on',
         offShort: 'off',
         noSkills: 'No skills yet.',
+        copyToggle: 'Copy button',
+        copyHint: 'Show a Copy button on the far right of the toolbar.',
+        lastCopy: 'Last copy · {count} chars',
       },
       zh: {
         title: '划词工具栏',
@@ -113,6 +116,9 @@ window.__ModuleLoader__.load({
         on: '开',
         offShort: '关',
         noSkills: '还没有技能。',
+        copyToggle: '复制按钮',
+        copyHint: '在工具栏最右侧显示「复制」按钮。',
+        lastCopy: '上次复制 · {count} 字',
       },
     };
 
@@ -297,6 +303,8 @@ window.__ModuleLoader__.load({
       const helper = snapshot?.helper ?? {};
       const lastSelection = snapshot?.lastSelection ?? null;
       const lastRun = snapshot?.lastRun ?? null;
+      const lastCopy = snapshot?.lastCopy ?? null;
+      const copyEnabled = snapshot?.config?.copy !== false;
       const skills = Array.isArray(snapshot?.skills) ? snapshot.skills : [];
       const defaults = Array.isArray(snapshot?.defaults) ? snapshot.defaults : [];
       const permission = helper.permission;
@@ -321,6 +329,31 @@ window.__ModuleLoader__.load({
         if (!result.ok) report('toggle-failed', result.body?.error ?? result.status);
         const fresh = await readJson(STATE_PATH);
         if (fresh !== null) setSnapshot(fresh);
+        setBusy(false);
+      };
+
+      const toggleCopy = async (next) => {
+        setBusy(true);
+        setSnapshot((current) => current === null ? current : { ...current, config: { ...current.config, copy: next } });
+        const result = await postJson(SETTINGS_PATH, { copy: next });
+        if (!result.ok) report('copy-toggle-failed', result.body?.error ?? result.status);
+        const fresh = await readJson(STATE_PATH);
+        if (fresh !== null) setSnapshot(fresh);
+        setBusy(false);
+      };
+
+      const toggleSkillEnabled = async (skill, next) => {
+        setBusy(true);
+        const updated = skills.map((entry) => (entry.id === skill.id ? { ...entry, enabled: next } : entry));
+        setSnapshot((current) => current === null ? current : { ...current, skills: updated });
+        const result = await postJson(SKILLS_PATH, { skills: updated });
+        if (!result.ok) {
+          report('skill-toggle-failed', result.body?.error ?? result.status);
+          const fresh = await readJson(STATE_PATH);
+          if (fresh !== null) setSnapshot(fresh);
+        } else {
+          setSnapshot((current) => current === null ? current : { ...current, skills: result.body?.skills ?? updated });
+        }
         setBusy(false);
       };
 
@@ -411,19 +444,32 @@ window.__ModuleLoader__.load({
             reason: lastRun.error || 'unknown error',
           }) + (lastRun.switchedFrom === 'lookup' ? t('switched') : ''));
 
+      const copyLine = lastCopy === null || lastCopy === undefined
+        ? ''
+        : t('lastCopy', { count: Number(lastCopy.length) || 0 });
+
       /* ------------------------------------------------------------ panel -- */
 
       const skillRows = skills.map((skill) => {
         const effort = effortName(models, skill.provider, skill.model, skill.reasoningEffort, t);
         const search = skill.search === true ? t('on') : t('offShort');
+        const skillOn = skill.enabled !== false;
         return h('div', {
           key: skill.id,
           style: {
             display: 'flex', alignItems: 'center', gap: 10,
             padding: '9px 0',
             borderTop: '1px solid var(--dsw-alias-border-l1)',
+            opacity: skillOn ? 1 : 0.55,
           },
         }, [
+          h(Switch, {
+            key: 'switch',
+            checked: skillOn,
+            disabled: busy,
+            label: skill.label,
+            onToggle: (value) => { void toggleSkillEnabled(skill, value); },
+          }),
           h('div', { key: 'meta', style: { flex: 1, minWidth: 0 } }, [
             h('div', { key: 'label', style: { fontSize: 12.5, lineHeight: 1.5 } }, skill.label),
             h('div', { key: 'detail', style: { fontSize: 11, lineHeight: 1.6, ...muted } },
@@ -562,6 +608,19 @@ window.__ModuleLoader__.load({
             onToggle: (next) => { void toggle(next); },
           }),
         ]),
+        h('div', { key: 'copyToggle', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12 } }, [
+          h('div', { key: 'l' }, [
+            h('div', { key: 't', style: { fontSize: 12.5 } }, t('copyToggle')),
+            h('div', { key: 'h', style: { fontSize: 11, lineHeight: 1.6, ...muted } }, t('copyHint')),
+          ]),
+          h(Switch, {
+            key: 's',
+            checked: copyEnabled,
+            disabled: busy,
+            label: t('copyToggle'),
+            onToggle: (value) => { void toggleCopy(value); },
+          }),
+        ]),
         h('div', { key: 'divider', style: { margin: '12px 0 0', borderTop: '1px solid var(--dsw-alias-border-l1)' } }),
         h('div', { key: 'title', style: { fontSize: 12.5, fontWeight: 600, marginTop: 12 } }, t('skillsTitle')),
         h('div', { key: 'hint', style: { fontSize: 11, lineHeight: 1.6, marginTop: 2, ...muted } }, t('skillsHint', { count: skills.length })),
@@ -611,6 +670,11 @@ window.__ModuleLoader__.load({
                 color: lastRun?.ok === true ? muted.color : 'var(--dsw-alias-state-error-primary)',
               },
             }, runLine),
+            copyLine === '' ? null : h('div', {
+              key: 'copyLine',
+              role: 'status',
+              style: { fontSize: 11.5, lineHeight: 1.6, ...muted },
+            }, copyLine),
             helper.running !== true && helper.error
               ? h('div', { key: 'error', role: 'status', style: { fontSize: 11.5, lineHeight: 1.6, color: 'var(--dsw-alias-state-error-primary)' } },
                 t('problem', { reason: String(helper.error) }))
