@@ -113,6 +113,23 @@ func focusedElement() -> AXUIElement? {
     return elementAttribute(systemWide, kAXFocusedUIElementAttribute)
 }
 
+/// Chromium (Chrome, Electron) builds its accessibility tree lazily. Until an
+/// AX client asks for it, the web area exposes no `AXSelectedTextAttribute`, so
+/// a selection in Chrome is invisible to us. The switch lives on the
+/// *application* AX element (not the focused node): `AXManualAccessibility`,
+/// falling back to `AXEnhancedUserInterface` when the former is unsupported.
+func wakeAccessibility(_ element: AXUIElement?) {
+    guard let element else { return }
+    var pid: pid_t = 0
+    guard AXUIElementGetPid(element, &pid) == .success, pid > 0 else { return }
+    let app = AXUIElementCreateApplication(pid)
+    var error = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+    if error == .attributeUnsupported {
+        error = AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+    }
+    if error == .success { debugLog("woke accessibility for pid \(pid)") }
+}
+
 struct DetectedSelection {
     let text: String
     let rawText: String
@@ -451,6 +468,7 @@ func appName(for element: AXUIElement) -> String {
 func detectSelection() -> DetectedSelection? {
     guard AXIsProcessTrusted() else { return nil }
     guard let focused = focusedElement() else { return nil }
+    wakeAccessibility(focused)
 
     var candidates: [AXUIElement] = [focused]
     var cursor: AXUIElement? = focused
@@ -886,6 +904,9 @@ final class Monitor {
     /// is it worth simulating ⌘C (which is destructive in a terminal).
     private var gestureQualifies = false
     private var dragStartAX = CGPoint.zero
+    /// True while a wake-and-retry is already scheduled, so one mouse-up never
+    /// fans out into several overlapping retries.
+    private var accessibilityWakeInFlight = false
 
     var onAction: ((ToolbarAction, String, String, Bool) -> Void)?
 
@@ -1057,16 +1078,20 @@ final class Monitor {
         if Date() < suppressDetectionUntil { return }
         if screenIsLocked() { return }
         if let found = detectSelection() {
-            if controller.isVisible {
-                if controller.currentRawText == found.rawText, controller.sourceElement != nil {
-                    return
-                }
-                controller.hide(reason: "reselect")
+            presentFound(found)
+            return
+        }
+        // Chromium builds its accessibility tree asynchronously: the first
+        // read may see nothing even though text is selected. Wake it and read
+        // again once before giving up.
+        if !accessibilityWakeInFlight {
+            accessibilityWakeInFlight = true
+            wakeAccessibility(focusedElement())
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
+                guard let self else { return }
+                self.accessibilityWakeInFlight = false
+                self.detectAndShow()
             }
-            let now = Date()
-            if now.timeIntervalSince(lastShowAt) < 0.12 { return }
-            lastShowAt = now
-            present(found)
             return
         }
         if controller.isVisible {
@@ -1093,6 +1118,20 @@ final class Monitor {
                                            element: nil, axRect: nil, appName: app, context: nil),
                          source: "clipboard")
         }
+    }
+
+    /// Show the panel for a detected selection, reusing the last-show rate limit.
+    private func presentFound(_ found: DetectedSelection) {
+        if controller.isVisible {
+            if controller.currentRawText == found.rawText, controller.sourceElement != nil {
+                return
+            }
+            controller.hide(reason: "reselect")
+        }
+        let now = Date()
+        if now.timeIntervalSince(lastShowAt) < 0.12 { return }
+        lastShowAt = now
+        present(found)
     }
 
     private func present(_ found: DetectedSelection, source: String = "ax") {
