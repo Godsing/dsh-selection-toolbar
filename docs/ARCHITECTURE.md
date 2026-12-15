@@ -121,4 +121,4 @@
 
 - Host：`agentPresets.register`、`sessionController.create/prompt`、model catalog、`sessions.get().append('model/selection')`、`tools.restrict`、`agent/created` 事件。
 - Client：仅注入 `slots`、`locale`；model catalog 与设置读写都通过普通 `fetch` 调本地路由，不注入 `remote`。
-- 跨插件：`/hotkey-popout/trigger` 的 `open-session`/`show-window` 与 client-log 的 `navigate` 事件名。
+- 跨插件：`ctx.get('hotkeyPopout')?.showSession(sessionId)`（进程内服务，首选）；没有该服务时回退到 `/hotkey-popout/trigger` 的 `open-session`/`show-window` 与 client-log 的 `navigate` 事件名。

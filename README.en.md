@@ -149,7 +149,7 @@ The plugin has three parts. The full context pipeline, capability-session mechan
 
 ![Clicking Translate opens the result as a new session in the floating panel](assets/result-in-popout.svg)
 
-When `popout: true` and `dsh-hotkey-popout` is installed, after a capability session is created it calls that plugin’s `/hotkey-popout/trigger` (`open-session`, then after a short delay `show-window`) to present the result in the floating panel, then reads its client-log to confirm navigation and retries once if needed. Without that plugin (or when disabled), the session is still created and stays in the main window sidebar, with `popoutError` recorded in the state.
+When `popout: true` and `dsh-hotkey-popout` is installed, after a capability session is created it calls that plugin’s in-process service `hotkeyPopout.showSession(sessionId)` to present the result in the floating panel; the service navigates, confirms the page applied it, and retries once. The service is used instead of HTTP because the `/hotkey-popout/*` routes require browser authentication, so a Host-side `fetch` would answer 401; the HTTP path remains only as a fallback. Without that plugin (or when disabled), the session is still created and stays in the main window sidebar, with `popoutError` recorded in the state.
 
 ### Why a native helper
 

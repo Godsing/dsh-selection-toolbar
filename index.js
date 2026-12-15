@@ -706,6 +706,19 @@ export function apply(ctx, rawConfig) {
   /** Ask the Hotkey Popout plugin to show a session in its floating window. */
   async function openInPopout(sessionId) {
     if (config.popout === false) return { ok: false, reason: 'popout disabled' };
+    // Prefer the in-process bridge the Hotkey Popout plugin provides. Its HTTP
+    // trigger requires browser authentication, and a Host-side fetch carries no
+    // credential, so that route answers 401.
+    const bridge = ctx.get('hotkeyPopout');
+    if (bridge !== undefined && typeof bridge?.showSession === 'function') {
+      try {
+        const result = await bridge.showSession(sessionId);
+        if (result !== null && typeof result === 'object' && result.ok === true) return { ok: true };
+        return { ok: false, reason: String(result?.reason ?? 'the popout did not show the session') };
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+      }
+    }
     const origin = localOrigin();
     if (origin === '') return { ok: false, reason: 'the web server origin is unknown' };
     const post = async (body) => {

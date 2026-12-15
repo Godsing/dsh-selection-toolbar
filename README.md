@@ -149,7 +149,7 @@
 
 ![点「翻译」后，结果开成一个新会话并出现在悬浮窗里](assets/result-in-popout.svg)
 
-`popout: true` 且安装了 `dsh-hotkey-popout` 时，能力会话创建后会调用其 `/hotkey-popout/trigger`（先 `open-session`、短暂延时再 `show-window`），把结果弹在悬浮窗；并在之后读取它的 client-log 确认导航已应用，未应用则补发一次。未安装或关闭时，会话仍会正常创建并留在主窗口侧边栏，状态里记录 `popoutError`。
+`popout: true` 且安装了 `dsh-hotkey-popout` 时，能力会话创建后会调用它暴露的进程内服务 `hotkeyPopout.showSession(sessionId)`，把结果弹在悬浮窗（该服务内部完成导航与「确认已应用、未应用补发一次」）。走服务而不是 HTTP，是因为 `/hotkey-popout/*` 路由要求浏览器认证，Host 侧 `fetch` 没有凭据会得到 401；没有该服务时才回退到 HTTP。未安装或关闭时，会话仍会正常创建并留在主窗口侧边栏，状态里记录 `popoutError`。
 
 ### 为什么需要原生 helper
 
