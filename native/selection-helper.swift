@@ -628,7 +628,9 @@ final class ItemView: NSView {
     }
 
     private func applyBackground() {
-        let alpha: CGFloat = pressed ? 0.20 : (hovered ? 0.09 : 0)
+        // Pressed uses a noticeably stronger fill than hover so the click reads
+        // clearly even during the short 120ms highlight before the panel hides.
+        let alpha: CGFloat = pressed ? 0.32 : (hovered ? 0.09 : 0)
         layer?.backgroundColor = alpha == 0
             ? NSColor.clear.cgColor
             : NSColor.labelColor.withAlphaComponent(alpha).cgColor
