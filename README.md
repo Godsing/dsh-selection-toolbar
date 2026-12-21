@@ -52,15 +52,15 @@
 
 三种安装方式任选其一：
 
-1. **图形界面（推荐）**：DeepSeek Harness → **插件** → **添加插件**，输入 `dsh-selection-toolbar-macos`，安装后选择立即启用。
-2. **命令行**：
+1. **预构建包（推荐，当前最稳妥）**：从 [GitHub Release v0.1.1](https://github.com/Godsing/dsh-selection-toolbar/releases/tag/v0.1.1) 下载 `dsh-selection-toolbar-macos-0.1.1.tgz`，在 **插件 → 添加插件** 中选择该压缩包（或填入它的本地绝对路径），安装后选择立即启用。也可以直接用命令行安装 Release 地址：
 
    ```sh
-   dsh plugin add dsh-selection-toolbar-macos
+   dsh plugin add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
    # 使用命名 profile 时：
-   dsh plugin --profile <profile> add dsh-selection-toolbar-macos
+   dsh plugin --profile <profile> add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
    ```
 
+2. **npm**：包名为 `dsh-selection-toolbar-macos`。首次发布期间 registry 可能暂时显示 `0.0.0-stage` 占位版；请先确认 `npm view dsh-selection-toolbar-macos version` 返回 `0.1.1`，再执行 `dsh plugin add dsh-selection-toolbar-macos@0.1.1`。若仍是占位版，请使用上面的 Release 包。
 3. **本地开发**：克隆本仓库后，在 **插件 → 添加插件** 中选择仓库目录；或让 Agent 用 `plugin_manager` 安装该目录的绝对路径。
 
 若已打开的窗口没有出现设置行，按 `⌘R` 刷新；Host 半区未加载时重启 App。

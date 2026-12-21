@@ -52,15 +52,15 @@ Plain ESM with no install scripts. It uses the bundled prebuilt helper first; af
 
 Pick any of these install paths:
 
-1. **UI (recommended):** DeepSeek Harness → **Plugins** → **Add plugin**, enter `dsh-selection-toolbar-macos`, then choose to enable it immediately.
-2. **CLI:**
+1. **Prebuilt package (recommended, most reliable right now):** download `dsh-selection-toolbar-macos-0.1.1.tgz` from [GitHub Release v0.1.1](https://github.com/Godsing/dsh-selection-toolbar/releases/tag/v0.1.1). In **Plugins → Add plugin**, select the archive (or enter its absolute local path), then enable it immediately. You can also install the Release URL from the CLI:
 
    ```sh
-   dsh plugin add dsh-selection-toolbar-macos
+   dsh plugin add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
    # For a named profile:
-   dsh plugin --profile <profile> add dsh-selection-toolbar-macos
+   dsh plugin --profile <profile> add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
    ```
 
+2. **npm:** the package name is `dsh-selection-toolbar-macos`. During the first-publish delay, the registry may temporarily report the `0.0.0-stage` placeholder. Check that `npm view dsh-selection-toolbar-macos version` returns `0.1.1`, then run `dsh plugin add dsh-selection-toolbar-macos@0.1.1`. If it still reports the placeholder, use the Release archive above.
 3. **Local development:** clone this repository, then select its folder under **Plugins → Add plugin**, or ask an agent to install that absolute directory through `plugin_manager`.
 
 If the settings row does not appear in an already-open window, press `⌘R`; restart the app if the Host half did not load.
