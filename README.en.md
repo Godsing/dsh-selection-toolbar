@@ -1,4 +1,4 @@
-# Selection toolbar (`@local/dsh-selection-toolbar`)
+# Selection toolbar (`dsh-selection-toolbar-macos`)
 
 English | **[简体中文](README.md)**
 
@@ -6,8 +6,8 @@ Select text in **any app** on your Mac and a small toolbar pops up next to the s
 
 ![The toolbar appearing below a paragraph selected in TextEdit](assets/selection-in-context.png)
 
-![Platform](https://img.shields.io/badge/platform-macOS-555)
-![Type](https://img.shields.io/badge/DSH-local%20link%20plugin-blue)
+![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-555)
+![Type](https://img.shields.io/badge/DSH-bundle-blue)
 ![Build](https://img.shields.io/badge/build-no%20build%20step%2C%20compiled%20on%20demand-success)
 ![Permissions](https://img.shields.io/badge/permissions-Accessibility%20required-orange)
 
@@ -43,18 +43,27 @@ Select text in **any app** on your Mac and a small toolbar pops up next to the s
 
 **Requirements:**
 
-- macOS only; it shares a runtime baseline with the companion Hotkey Popout plugin (tested on **DeepSeek Harness 0.3.0**; 0.2.2 or newer is recommended).
-- The Xcode command line tools (Apple’s official toolchain, about 1–2 GB; **the full Xcode app is not required**): verify with `xcrun --find swiftc`; if missing, run `xcode-select --install`, follow the system prompt, and reopen your terminal.
+- macOS 13 or newer. The npm package includes prebuilt helpers for both Apple Silicon (arm64) and Intel (x64), ad-hoc signed, so **Xcode is normally not required**.
+- **DeepSeek Harness 0.2.2+**; on the 0.3 line, **0.3.0-rc.2+** is required. Verified on 0.3.0-rc.2.
+- Xcode command line tools are needed only to rebuild after changing the Swift source or when the prebuilt binary is unusable (**the full Xcode app is not required**): verify with `xcrun --find swiftc`; if missing, run `xcode-select --install`.
 - This plugin needs the **Accessibility permission** (see below).
 
-Plain ESM with no install/build step; the native helper compiles on demand on first run.
+Plain ESM with no install scripts. It uses the bundled prebuilt helper first; after a source change it tries to rebuild into `~/Library/Caches/dsh-selection-toolbar/`, falling back to the bundled binary when no toolchain is available or compilation fails.
 
-Pick either install path:
+Pick any of these install paths:
 
-1. **UI:** DeepSeek Harness → Plugins → Add plugin → local directory → select this repository folder.
-2. **Ask an agent:** in a conversation, ask the agent to install the local bundle through `plugin_manager`, passing the **absolute path** to this repository, for example `/Users/<you>/code/dsh-selection-toolbar`.
+1. **UI (recommended):** DeepSeek Harness → **Plugins** → **Add plugin**, enter `dsh-selection-toolbar-macos`, then choose to enable it immediately.
+2. **CLI:**
 
-Restarting the app is enough (if you do not restart, an already-open window needs a `⌘R` refresh to load the Client settings row). On first start `index.js` compiles `native/selection-helper.swift` with `xcrun swiftc` (about 2 seconds) into `~/Library/Caches/dsh-selection-toolbar/`, recompiling automatically when the source changes.
+   ```sh
+   dsh plugin add dsh-selection-toolbar-macos
+   # For a named profile:
+   dsh plugin --profile <profile> add dsh-selection-toolbar-macos
+   ```
+
+3. **Local development:** clone this repository, then select its folder under **Plugins → Add plugin**, or ask an agent to install that absolute directory through `plugin_manager`.
+
+If the settings row does not appear in an already-open window, press `⌘R`; restart the app if the Host half did not load.
 
 **Verify:** under **Settings → General → Selection toolbar** the status row shows “running” with healthy permissions; clicking “Try it” pops a preview toolbar with sample text at the mouse without needing a real selection.
 
@@ -122,7 +131,7 @@ Override under `config` in this package’s `cordis.patch.yml` or the profile pa
 
 ```yaml
 - id: selection-toolbar
-  name: '@local/dsh-selection-toolbar'
+  name: 'dsh-selection-toolbar-macos'
   config:
     enabled: true
     minChars: 1
@@ -135,7 +144,7 @@ Override under `config` in this package’s `cordis.patch.yml` or the profile pa
     popout: true
 ```
 
-> **Note:** the runtime `enabled` and `copy` toggles, plus the skills (each with its `enabled`), are written to `~/.dsh/selection-toolbar.json` and take precedence over the patch.
+> **Note:** the runtime `enabled` and `copy` toggles, plus the skills (each with its `enabled`), are written to `~/.dsh/selection-toolbar.json` and take precedence over the patch. For an npm install, override settings in the profile's `cordis.patch.yml`; for a local link checkout, editing the package's own `cordis.patch.yml` is simplest.
 
 ## How it works
 
@@ -187,7 +196,7 @@ index.js                       Host plugin: helper lifecycle, capability session
 client.js                      Client plugin: Settings → General status row and skill manager
 cordis.patch.yml               Bundle patch and default configuration
 native/selection-helper.swift  macOS selection monitor + floating toolbar (source of truth)
-bin/                           Locally compiled helper binary (gitignored, not committed or packaged; compiled on first run if missing)
+bin/                           Prebuilt arm64/x64 helpers (included in the npm package; gitignored locally, buildable from source)
 docs/ARCHITECTURE.md           In-depth architecture, context pipeline, and protocol reference
 locale/{en,zh}.json            Plugin name and description
 icon.svg                       Plugin icon

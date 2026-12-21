@@ -1,19 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" role="img" aria-label="Selection toolbar">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="鲸尾高亮">
   <defs>
-    <linearGradient id="dst-card" x1="4" y1="8" x2="32" y2="20.5" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#4a8cff"/>
-      <stop offset="1" stop-color="#1f5fd0"/>
+    <linearGradient id="night" x1=".36" y1="0" x2=".64" y2="1">
+      <stop stop-color="#263e74"/>
+      <stop offset=".42" stop-color="#10244c"/>
+      <stop offset="1" stop-color="#070e27"/>
     </linearGradient>
+    <radialGradient id="light" cx=".18" cy=".1" r=".86">
+      <stop stop-color="#4379cc" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#152857" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".1" y2="1">
+      <stop stop-color="#a9caff" stop-opacity=".76"/>
+      <stop offset=".36" stop-color="#b9d9ff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#839aff" stop-opacity=".2"/>
+    </linearGradient>
+    <linearGradient id="left" x1=".1" y1="0" x2=".75" y2="1">
+      <stop stop-color="#9fffee"/>
+      <stop offset=".35" stop-color="#34dcff"/>
+      <stop offset=".76" stop-color="#288bff"/>
+      <stop offset="1" stop-color="#2c57f8"/>
+    </linearGradient>
+    <linearGradient id="right" x1=".86" y1="0" x2=".15" y2=".99">
+      <stop stop-color="#91ffff"/>
+      <stop offset=".36" stop-color="#41ccff"/>
+      <stop offset=".77" stop-color="#3987ff"/>
+      <stop offset="1" stop-color="#5655ff"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".93" y1="0" x2=".42" y2=".96">
+      <stop stop-color="#32b7ff"/>
+      <stop offset=".64" stop-color="#3163fa"/>
+      <stop offset="1" stop-color="#6443ef"/>
+    </linearGradient>
+    <linearGradient id="line">
+      <stop stop-color="#68fff2"/>
+      <stop offset=".5" stop-color="#4ecfff"/>
+      <stop offset="1" stop-color="#9a83ff"/>
+    </linearGradient>
+    <filter id="aura" x="-.3" y="-2" width="1.6" height="5" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <path id="tile" d="M128 1C181 1 207-1 230 18Q255 38 255 85V171Q255 218 230 238C207 257 181 255 128 255S49 257 26 238Q1 218 1 171V85Q1 38 26 18C49-1 75 1 128 1Z"/>
+    <g id="selection">
+      <rect x="45" y="181" width="166" height="17" rx="5" fill="url(#line)"/>
+      <path d="M50 189V165" stroke="#68fff2" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="50" cy="164" r="10" fill="#68fff2"/>
+      <path d="M206 190V214" stroke="#9a83ff" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="206" cy="215" r="10" fill="#9a83ff"/>
+    </g>
   </defs>
-  <rect x="3.5" y="8" width="29" height="12.5" rx="4.2" fill="url(#dst-card)"/>
-  <rect x="3.5" y="8" width="29" height="12.5" rx="4.2" fill="none" stroke="#0b2d6b" stroke-opacity=".28" stroke-width=".8"/>
-  <g fill="#eef4ff">
-    <circle cx="8.6" cy="14.25" r="1.05"/>
-    <circle cx="12.8" cy="14.25" r="1.05"/>
-    <circle cx="17" cy="14.25" r="1.05"/>
-    <circle cx="21.2" cy="14.25" r="1.05"/>
-    <circle cx="25.4" cy="14.25" r="1.05" fill-opacity=".72"/>
-  </g>
-  <rect x="5.6" y="24.4" width="24.8" height="3.4" rx="1.7" fill="#ffd166"/>
-  <rect x="5.6" y="24.4" width="24.8" height="3.4" rx="1.7" fill="none" stroke="#8a6a12" stroke-opacity=".22" stroke-width=".6"/>
+  <use href="#tile" fill="url(#night)"/>
+  <use href="#tile" fill="url(#light)" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M109 163C105 143 85 136 67 126C48 116 39 99 33 80C31 73 34 70 41 71C70 75 99 72 120 96L144 127L126 163Z" fill="url(#left)"/>
+  <path d="M38 72C86 83 108 113 109 163C105 143 85 136 67 126C48 116 39 99 33 80Q31 72 38 72Z" fill="#1a6cf5" opacity=".26"/>
+  <path d="M109 163C114 122 111 80 156 63C172 57 196 54 213 42C220 37 225 40 224 49C219 93 203 115 168 128C150 135 143 146 140 163Z" fill="url(#right)"/>
+  <path d="M109 163C124 155 122 105 174 90C201 82 216 58 223 43C226 48 221 74 213 90C201 114 184 122 168 128C150 135 143 146 140 163Z" fill="url(#fold)"/>
+  <path d="M111 148C116 113 115 82 156 65C178 56 192 59 216 42C196 61 177 60 157 70C123 85 119 115 111 148Z" fill="#c6ffff" opacity=".56"/>
+  <use href="#selection" opacity=".46" filter="url(#aura)"/>
+  <use href="#selection"/>
 </svg>

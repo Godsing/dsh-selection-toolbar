@@ -1,4 +1,4 @@
-# @local/dsh-selection-toolbar: a floating AI toolbar next to any text selection.
+# dsh-selection-toolbar-macos: a floating AI toolbar next to any text selection.
 #
 # The capability preset is registered at runtime by the Host row (see index.js).
 # The Host row owns the macOS selection helper, the three text capabilities
@@ -7,7 +7,7 @@
 # one sentence of system prompt, no tools, no skills.
 - insert:
     - id: selection-toolbar
-      name: '@local/dsh-selection-toolbar'
+      name: 'dsh-selection-toolbar-macos'
       config:
         enabled: true
         minChars: 1

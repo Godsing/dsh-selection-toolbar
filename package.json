@@ -1,25 +1,58 @@
 {
-  "name": "@local/dsh-selection-toolbar",
+  "name": "dsh-selection-toolbar-macos",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Floating selection toolbar for DeepSeek Harness on macOS: select text in any app and a small AI toolbar appears next to the selection.",
+  "description": "Floating AI toolbar next to text selected in any macOS app, for DeepSeek Harness: translate, look up, explain, and copy.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "macos",
+    "selection",
+    "translate",
+    "ai-assistant",
+    "floating-toolbar"
+  ],
+  "author": "Godsing",
+  "license": "MIT",
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64",
+    "x64"
+  ],
+  "homepage": "https://github.com/Godsing/dsh-selection-toolbar#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godsing/dsh-selection-toolbar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Godsing/dsh-selection-toolbar/issues"
+  },
+  "engines": {
+    "dsh": ">=0.2.2 <0.3.0 || >=0.3.0-rc.2 <0.4.0"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "client.js",
     "cordis.patch.yml",
     "native/*.swift",
+    "bin/*",
     "locale/*.json",
     "icon.svg",
     "README.md",
     "README.en.md",
+    "screenshots.json",
     "assets",
+    "docs",
     "LICENSE"
   ],
   "dsh": {

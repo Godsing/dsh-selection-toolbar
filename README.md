@@ -1,4 +1,4 @@
-# 划词工具栏（`@local/dsh-selection-toolbar`）
+# 划词工具栏（`dsh-selection-toolbar-macos`）
 
 **[English](README.en.md)** | 简体中文
 
@@ -6,8 +6,8 @@
 
 ![在 TextEdit 里选中一段文字后，工具栏出现在选区下方](assets/selection-in-context.png)
 
-![平台](https://img.shields.io/badge/platform-macOS-555)
-![类型](https://img.shields.io/badge/DSH-local%20link%20plugin-blue)
+![平台](https://img.shields.io/badge/platform-macOS%2013%2B-555)
+![类型](https://img.shields.io/badge/DSH-bundle-blue)
 ![构建](https://img.shields.io/badge/build-%E6%97%A0%E6%9E%84%E5%BB%B6%E6%AD%A5%EF%BC%8C%E9%A6%96%E8%BF%90%E8%A1%8C%E6%8C%89%E9%9C%80%E7%BC%96%E8%AF%91-success)
 ![权限](https://img.shields.io/badge/%E6%9D%83%E9%99%90-%E9%9C%80%E8%BE%85%E5%8A%A9%E5%8A%9F%E8%83%BD-orange)
 
@@ -43,18 +43,27 @@
 
 **前置条件**：
 
-- 仅支持 macOS；与配套的悬浮窗插件运行在同一基线上（在 **DeepSeek Harness 0.3.0** 实测；建议 0.2.2 或更高版本）。
-- 需要 Xcode 命令行工具（Apple 官方编译工具链，约 1–2GB，**无需安装完整 Xcode**）：用 `xcrun --find swiftc` 验证，缺失则运行 `xcode-select --install`，在弹出的系统向导里安装后重开终端。
+- macOS 13 或更高版本。npm 包同时附带 Apple Silicon（arm64）与 Intel（x64）的预编译 helper，并做了 ad-hoc 签名；通常**不需要安装 Xcode**。
+- 需要 **DeepSeek Harness 0.2.2+**；0.3 系列需 **0.3.0-rc.2+**。当前版本在 0.3.0-rc.2 上验证。
+- 只有修改 Swift 源码后重新编译、或预编译二进制不可用时才需要 Xcode 命令行工具（**无需完整 Xcode**）：用 `xcrun --find swiftc` 验证，缺失则运行 `xcode-select --install`。
 - 本插件需要**辅助功能权限**（见下）。
 
-纯 ESM、无 install/build 步骤，原生 helper 首次运行按需编译。
+纯 ESM、无 install 脚本。优先使用包内预编译 helper；源码更新后会尝试重新编译到 `~/Library/Caches/dsh-selection-toolbar/`，没有编译工具链或编译失败时回退到包内二进制。
 
-两种安装方式任选其一：
+三种安装方式任选其一：
 
-1. **图形界面**：DeepSeek Harness → 插件（Plugins）→ 添加插件（Add plugin）→ 选择本地目录 → 选中本仓库目录。
-2. **让 Agent 安装**：对话中要求 Agent 用 `plugin_manager` 安装本地 bundle，路径填本仓库**绝对路径**，例如 `/Users/<你>/code/dsh-selection-toolbar`。
+1. **图形界面（推荐）**：DeepSeek Harness → **插件** → **添加插件**，输入 `dsh-selection-toolbar-macos`，安装后选择立即启用。
+2. **命令行**：
 
-安装后重启 App 即可（若暂不重启，已打开的窗口需按 `⌘R` 刷新才能加载 Client 设置行）。首次启动 `index.js` 会用 `xcrun swiftc` 编译 `native/selection-helper.swift`（约 2 秒）到 `~/Library/Caches/dsh-selection-toolbar/`，源码更新后自动重编译。
+   ```sh
+   dsh plugin add dsh-selection-toolbar-macos
+   # 使用命名 profile 时：
+   dsh plugin --profile <profile> add dsh-selection-toolbar-macos
+   ```
+
+3. **本地开发**：克隆本仓库后，在 **插件 → 添加插件** 中选择仓库目录；或让 Agent 用 `plugin_manager` 安装该目录的绝对路径。
+
+若已打开的窗口没有出现设置行，按 `⌘R` 刷新；Host 半区未加载时重启 App。
 
 **验证安装**：进入 **设置 → 通用 → 划词工具栏**，状态行显示「运行中」且权限正常；点「试一试」会在鼠标处弹出一个含示例文本的预览工具栏，无需真实选区即可验证。
 
@@ -122,7 +131,7 @@
 
 ```yaml
 - id: selection-toolbar
-  name: '@local/dsh-selection-toolbar'
+  name: 'dsh-selection-toolbar-macos'
   config:
     enabled: true
     minChars: 1
@@ -135,7 +144,7 @@
     popout: true
 ```
 
-> **注意：**`enabled`、`copy` 的运行时开关与技能（skills，含每个技能的 `enabled`）都写入 `~/.dsh/selection-toolbar.json`，优先级高于补丁。
+> **注意：**`enabled`、`copy` 的运行时开关与技能（skills，含每个技能的 `enabled`）都写入 `~/.dsh/selection-toolbar.json`，优先级高于补丁。通过 npm 安装时，请在 profile 的 `cordis.patch.yml` 中覆盖配置；本地 link 开发时可直接改包内的 `cordis.patch.yml`。
 
 ## 工作原理
 
@@ -187,7 +196,7 @@ index.js                       Host 插件：helper 生命周期、能力会话�
 client.js                      Client 插件：设置 → 通用 的状态行与技能管理
 cordis.patch.yml               Bundle 补丁与默认配置
 native/selection-helper.swift  macOS 划词监听 + 浮动工具栏（源码，唯一事实来源）
-bin/                           本机按需编译的 helper 二进制（gitignore，不入库、不在打包清单内；缺失时首运自动编译）
+bin/                           预编译 arm64/x64 helper（npm 包内含；本地被 gitignore，可由源码构建）
 docs/ARCHITECTURE.md           深入架构、上下文管线与协议参考
 locale/{en,zh}.json            插件名称与描述
 icon.svg                       插件图标

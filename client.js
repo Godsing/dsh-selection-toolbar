@@ -1,5 +1,5 @@
 /**
- * Client half of @local/dsh-selection-toolbar.
+ * Client half of dsh-selection-toolbar-macos.
  *
  * The toolbar itself is a native macOS panel owned by the Host half. Here:
  * the Settings → General row (status, master switch, "try it") plus the
@@ -7,7 +7,7 @@
  * thinking level, search switch and prompt template.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-selection-toolbar',
+  id: 'dsh-selection-toolbar-macos',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
