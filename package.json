@@ -1,6 +1,6 @@
 {
   "name": "dsh-selection-toolbar-macos",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Floating AI toolbar next to text selected in any macOS app, for DeepSeek Harness: translate, look up, explain, and copy.",
   "keywords": [
