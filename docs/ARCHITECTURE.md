@@ -70,7 +70,7 @@
 - 运行时注册两个极简预设：`selection-tool`（无工具）与 `selection-tool-search`（仅 `dsh-tool-web`，配置 `search: true, fetch: false`）。persona 只有一句、`complete: true`、不加载技能。
 - `agent/created` 时对全局注册的工具 definitions 全量 `deny`，因此翻译/查词 `tools=[]`，解释 `tools=['web_search']`。
 - 模型与思考档位分两层：主路径在每次 `runCapability` 建会话后**无条件**向该会话 append 一条 `model/selection` 事件（`sessions.get(id).append(...)`，每次能力运行都先新建会话）；`agent/created` 监听器里的 `agentModel.select(...)` 仅在 `source === 'startup'` 时做预设级兜底，重开会话不覆盖用户手选。
-- 模型钉选：`model` 优先于 `provider`；配置的 provider 没有该模型时，改用第一个列出它的 provider。catalog 缓存 60 秒。
+- 模型钉选：`model` 优先于 `provider`；配置的 provider 没有该模型时，改用第一个列出它的 provider。catalog 缓存 60 秒；DSH 0.4 通过 `modelController.catalog()` 读取，旧版回退到 `sessionController.modelCatalog()`。
 - 建会话：`sessionController.create({ agentPreset })` + `prompt({ mode: 'queue' })`。
 - 模板渲染：5 个占位符 + `{{block}}` 可选块；上下文不比选区更长时丢弃；渲染后折叠空行。
 
@@ -120,6 +120,6 @@
 
 ## 11. 依赖的 DSH 表面（升级检查清单）
 
-- Host：`agentPresets.register`、`sessionController.create/prompt`、model catalog、`sessions.get().append('model/selection')`、`tools.restrict`、`agent/created` 事件。
+- Host：`agentPresets.register`、`sessionController.create/prompt`、`modelController.catalog()`（旧版回退 `sessionController.modelCatalog()`）、`sessions.get().append('model/selection')`、`tools.restrict`、`agent/created` 事件。
 - Client：仅注入 `slots`、`locale`；model catalog 与设置读写都通过普通 `fetch` 调本地路由，不注入 `remote`。
 - 跨插件：`ctx.get('hotkeyPopout')?.showSession(sessionId)`（进程内服务，首选）；没有该服务时回退到 `/hotkey-popout/trigger` 的 `open-session`/`show-window` 与 client-log 的 `navigate` 事件名。

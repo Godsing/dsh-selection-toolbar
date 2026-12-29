@@ -44,7 +44,7 @@ Select text in **any app** on your Mac and a small toolbar pops up next to the s
 **Requirements:**
 
 - macOS 13 or newer. The npm package includes prebuilt helpers for both Apple Silicon (arm64) and Intel (x64), ad-hoc signed, so **Xcode is normally not required**.
-- **DeepSeek Harness 0.2.2+**; on the 0.3 line, **0.3.0-rc.2+** is required. Verified on 0.3.0-rc.2.
+- **DeepSeek Harness 0.2.2+**; on the 0.3 line, **0.3.0-rc.2+** is required, and on the 0.4 line, **0.4.0-rc.1+**. Verified on 0.4.0-rc.1.
 - Xcode command line tools are needed only to rebuild after changing the Swift source or when the prebuilt binary is unusable (**the full Xcode app is not required**): verify with `xcrun --find swiftc`; if missing, run `xcode-select --install`.
 - This plugin needs the **Accessibility permission** (see below).
 
@@ -52,15 +52,15 @@ Plain ESM with no install scripts. It uses the bundled prebuilt helper first; af
 
 Pick any of these install paths:
 
-1. **Prebuilt package (recommended, most reliable right now):** download `dsh-selection-toolbar-macos-0.1.1.tgz` from [GitHub Release v0.1.1](https://github.com/Godsing/dsh-selection-toolbar/releases/tag/v0.1.1). In **Plugins → Add plugin**, select the archive (or enter its absolute local path), then enable it immediately. You can also install the Release URL from the CLI:
+1. **Prebuilt package (recommended, most reliable right now):** download `dsh-selection-toolbar-macos-0.1.2.tgz` from [GitHub Release v0.1.2](https://github.com/Godsing/dsh-selection-toolbar/releases/tag/v0.1.2). In **Plugins → Add plugin**, select the archive (or enter its absolute local path), then enable it immediately. You can also install the Release URL from the CLI:
 
    ```sh
-   dsh plugin add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
+   dsh plugin add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.2/dsh-selection-toolbar-macos-0.1.2.tgz
    # For a named profile:
-   dsh plugin --profile <profile> add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
+   dsh plugin --profile <profile> add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.2/dsh-selection-toolbar-macos-0.1.2.tgz
    ```
 
-2. **npm:** the package name is `dsh-selection-toolbar-macos`. During the first-publish delay, the registry may temporarily report the `0.0.0-stage` placeholder. Check that `npm view dsh-selection-toolbar-macos version` returns `0.1.1`, then run `dsh plugin add dsh-selection-toolbar-macos@0.1.1`. If it still reports the placeholder, use the Release archive above.
+2. **npm:** the package name is `dsh-selection-toolbar-macos`. During the first-publish delay, the registry may temporarily report the `0.0.0-stage` placeholder. Check that `npm view dsh-selection-toolbar-macos version` returns `0.1.2`, then run `dsh plugin add dsh-selection-toolbar-macos@0.1.2`. If it still reports the placeholder, use the Release archive above.
 3. **Local development:** clone this repository, then select its folder under **Plugins → Add plugin**, or ask an agent to install that absolute directory through `plugin_manager`.
 
 If the settings row does not appear in an already-open window, press `⌘R`; restart the app if the Host half did not load.
@@ -108,6 +108,8 @@ Template syntax (a small subset):
 - Context no longer than the selection is treated as empty, so no low-signal content is sent.
 
 Skills (including each skill’s `enabled` switch) live in the `skills` field of `~/.dsh/selection-toolbar.json`, and the copy switch in the same file’s `copy` field; saving applies immediately and syncs the helper toolbar.
+
+Model-catalog reads use DSH 0.4’s `modelController.catalog()` and fall back to `sessionController.modelCatalog()` on older releases, so the model selector keeps working across upgrades.
 
 ## Configuration
 

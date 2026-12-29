@@ -431,6 +431,24 @@ export function resolveHelper(config, logger) {
 
 export const inject = ['webServer'];
 
+/**
+ * Read the deployment-wide model catalog across supported DSH versions.
+ * DSH 0.4 exposes it through modelController; older releases keep the method
+ * on sessionController. Optional chaining alone is not enough here because the
+ * old call silently returns undefined when the newer service is available.
+ */
+async function requestModelCatalog(ctx) {
+  const controller = ctx?.get?.('modelController');
+  if (controller !== undefined && controller !== null && typeof controller.catalog === 'function') {
+    return await controller.catalog();
+  }
+  const legacy = ctx?.get?.('sessionController');
+  if (legacy !== undefined && legacy !== null && typeof legacy.modelCatalog === 'function') {
+    return await legacy.modelCatalog();
+  }
+  return null;
+}
+
 export function apply(ctx, rawConfig) {
   const logger = typeof ctx.logger === 'function' ? ctx.logger('selection-toolbar') : console;
   const config = { ...DEFAULTS, ...(rawConfig && typeof rawConfig === 'object' ? rawConfig : {}) };
@@ -1089,8 +1107,7 @@ export function apply(ctx, rawConfig) {
     const now = Date.now();
     if (catalogCache.value !== null && now - catalogCache.at < 60_000) return catalogCache.value;
     try {
-      const controller = ctx.get('sessionController');
-      const value = await controller?.modelCatalog?.();
+      const value = await requestModelCatalog(ctx);
       catalogCache = { at: now, value: value ?? null };
     } catch { /* keep the previous cache */ }
     return catalogCache.value;
@@ -1189,4 +1206,4 @@ export function apply(ctx, rawConfig) {
   logger.info(`listening; enabled=${String(enabled)} copy=${String(copyEnabled)} skills=${skills.filter((skill) => skill.enabled !== false).map((skill) => skill.id).join(',')} presets=${PRESETS.map((preset) => preset.id).join(',')}`);
 }
 
-export { DEFAULTS, DEFAULT_SKILLS };
+export { DEFAULTS, DEFAULT_SKILLS, requestModelCatalog };

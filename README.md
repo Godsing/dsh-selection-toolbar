@@ -44,7 +44,7 @@
 **前置条件**：
 
 - macOS 13 或更高版本。npm 包同时附带 Apple Silicon（arm64）与 Intel（x64）的预编译 helper，并做了 ad-hoc 签名；通常**不需要安装 Xcode**。
-- 需要 **DeepSeek Harness 0.2.2+**；0.3 系列需 **0.3.0-rc.2+**。当前版本在 0.3.0-rc.2 上验证。
+- 需要 **DeepSeek Harness 0.2.2+**；0.3 系列需 **0.3.0-rc.2+**，0.4 系列需 **0.4.0-rc.1+**。当前版本在 0.4.0-rc.1 上验证。
 - 只有修改 Swift 源码后重新编译、或预编译二进制不可用时才需要 Xcode 命令行工具（**无需完整 Xcode**）：用 `xcrun --find swiftc` 验证，缺失则运行 `xcode-select --install`。
 - 本插件需要**辅助功能权限**（见下）。
 
@@ -52,15 +52,15 @@
 
 三种安装方式任选其一：
 
-1. **预构建包（推荐，当前最稳妥）**：从 [GitHub Release v0.1.1](https://github.com/Godsing/dsh-selection-toolbar/releases/tag/v0.1.1) 下载 `dsh-selection-toolbar-macos-0.1.1.tgz`，在 **插件 → 添加插件** 中选择该压缩包（或填入它的本地绝对路径），安装后选择立即启用。也可以直接用命令行安装 Release 地址：
+1. **预构建包（推荐，当前最稳妥）**：从 [GitHub Release v0.1.2](https://github.com/Godsing/dsh-selection-toolbar/releases/tag/v0.1.2) 下载 `dsh-selection-toolbar-macos-0.1.2.tgz`，在 **插件 → 添加插件** 中选择该压缩包（或填入它的本地绝对路径），安装后选择立即启用。也可以直接用命令行安装 Release 地址：
 
    ```sh
-   dsh plugin add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
+   dsh plugin add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.2/dsh-selection-toolbar-macos-0.1.2.tgz
    # 使用命名 profile 时：
-   dsh plugin --profile <profile> add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.1/dsh-selection-toolbar-macos-0.1.1.tgz
+   dsh plugin --profile <profile> add https://github.com/Godsing/dsh-selection-toolbar/releases/download/v0.1.2/dsh-selection-toolbar-macos-0.1.2.tgz
    ```
 
-2. **npm**：包名为 `dsh-selection-toolbar-macos`。首次发布期间 registry 可能暂时显示 `0.0.0-stage` 占位版；请先确认 `npm view dsh-selection-toolbar-macos version` 返回 `0.1.1`，再执行 `dsh plugin add dsh-selection-toolbar-macos@0.1.1`。若仍是占位版，请使用上面的 Release 包。
+2. **npm**：包名为 `dsh-selection-toolbar-macos`。首次发布期间 registry 可能暂时显示 `0.0.0-stage` 占位版；请先确认 `npm view dsh-selection-toolbar-macos version` 返回 `0.1.2`，再执行 `dsh plugin add dsh-selection-toolbar-macos@0.1.2`。若仍是占位版，请使用上面的 Release 包。
 3. **本地开发**：克隆本仓库后，在 **插件 → 添加插件** 中选择仓库目录；或让 Agent 用 `plugin_manager` 安装该目录的绝对路径。
 
 若已打开的窗口没有出现设置行，按 `⌘R` 刷新；Host 半区未加载时重启 App。
@@ -108,6 +108,8 @@
 - 上下文不比选区更长时按空处理，避免传入无信息量内容。
 
 技能（含各自的 `enabled` 开关）保存在 `~/.dsh/selection-toolbar.json` 的 `skills` 字段，复制开关保存在同文件的 `copy` 字段，保存即生效并同步到 helper 工具栏。
+
+模型目录读取兼容 DSH 0.4 的 `modelController.catalog()`；旧版自动回退到 `sessionController.modelCatalog()`，避免升级后模型下拉框为空。
 
 ## 配置
 
